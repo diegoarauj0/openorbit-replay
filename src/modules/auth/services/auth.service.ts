@@ -1,9 +1,9 @@
 import { ConnectionService } from "../../connections/services/connection.service.js";
 import { ConnectionStatusEnum } from "../../connections/types/connection.type.js";
 import { AUTH_CONSTANT } from "../auth.constant.js";
+import { Injectable, Logger } from "@nestjs/common";
 import { suite } from "../../../shared/suite.js";
 import { WsException } from "@nestjs/websockets";
-import { Injectable, Logger } from "@nestjs/common";
 import crypto from "node:crypto";
 import WebSocket from "ws";
 
@@ -39,14 +39,28 @@ export class AuthService {
       return this.connectionService.send(connection, AUTH_CONSTANT.VERIFY_CONFIRMATION, { accepted: false, requestId });
     }
 
+    const owner = this.connectionService.findAuthenticatedConnectionByPublicKey(connection.publicKey!);
     this.challenges.delete(connection.id);
+
+    if (owner !== null && owner.id !== connection.id) {
+      connection.status = ConnectionStatusEnum.CONNECTED;
+
+      delete connection.publicKey;
+
+      this.connectionService.save(connection);
+
+      this.logger.warn(
+        `Public key already in use: authentication rejected (connectionId=${connection.id}, requestId=${requestId})`,
+      );
+
+      return this.connectionService.send(connection, AUTH_CONSTANT.VERIFY_CONFIRMATION, { accepted: false, requestId });
+    }
 
     connection.status = ConnectionStatusEnum.AUTHENTICATED;
 
     this.connectionService.save(connection);
 
     this.logger.log(`Connection authenticated (connectionId=${connection.id}, requestId=${requestId})`);
-
     this.connectionService.send(connection, AUTH_CONSTANT.VERIFY_CONFIRMATION, { accepted: true, requestId });
   }
 
@@ -64,6 +78,13 @@ export class AuthService {
       throw new WsException({
         type: "ALREADY_AUTHENTICATED",
         message: "Connection is already authenticated.",
+      });
+    }
+
+    if (this.connectionService.findAuthenticatedConnectionByPublicKey(publicKey) !== null) {
+      throw new WsException({
+        type: "PUBLIC_KEY_IN_USE",
+        message: "Public key is already in use by another connection.",
       });
     }
 

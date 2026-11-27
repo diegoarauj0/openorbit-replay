@@ -1,5 +1,4 @@
 import { ConnectionService } from "../../connections/services/connection.service.js";
-import { ConnectionStatusEnum } from "../../connections/types/connection.type.js";
 import { MESSAGE_CONSTANT } from "../message.constant.js";
 import { SendMessageDto } from "../message.dto.js";
 import { WsException } from "@nestjs/websockets";
@@ -25,10 +24,9 @@ export class MessageService {
     }
 
     const messageId = crypto.randomUUID();
-    const connections = this.connectionService.findConnectionsByPublicKey(to);
-    const recipients = connections.filter((connection) => connection.status === ConnectionStatusEnum.AUTHENTICATED);
+    const recipient = this.connectionService.findAuthenticatedConnectionByPublicKey(to);
 
-    if (recipients.length === 0) {
+    if (recipient === null) {
       this.logger.warn(
         `Message not delivered: recipient not connected (requestId=${requestId}, messageId=${messageId})`,
       );
@@ -45,16 +43,12 @@ export class MessageService {
     }
 
     try {
-      for (const recipient of recipients) {
-        this.connectionService.send(recipient, MESSAGE_CONSTANT.SEND_RECEIVE, {
-          requestId,
-          messageId,
-          from: sender.publicKey,
-          content,
-        });
-      }
-
-      this.logger.debug(`Message forwarded to recipients (messageId=${messageId}, recipients=${recipients.length})`);
+      this.connectionService.send(recipient, MESSAGE_CONSTANT.SEND_RECEIVE, {
+        requestId,
+        messageId,
+        from: sender.publicKey,
+        content,
+      });
     } catch (error) {
       this.logger.error(
         `Failed to deliver message (requestId=${requestId}, messageId=${messageId})`,
@@ -70,9 +64,7 @@ export class MessageService {
       });
     }
 
-    this.logger.log(
-      `Message delivered (requestId=${requestId}, messageId=${messageId}, recipients=${recipients.length})`,
-    );
+    this.logger.log(`Message delivered (requestId=${requestId}, messageId=${messageId}, connectionId=${recipient.id})`);
 
     this.connectionService.send(sender, MESSAGE_CONSTANT.SEND_DELIVERY, {
       requestId,

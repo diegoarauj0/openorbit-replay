@@ -85,6 +85,20 @@ export class ConnectionService {
     return connections;
   }
 
+  public findAuthenticatedConnectionByPublicKey(publicKey: Buffer): InterfaceConnection | null {
+    const connectionIds = this.connectionsByPublicKey.get(publicKey.toString("hex")) ?? [];
+
+    for (const id of connectionIds) {
+      const connection = this.connections.get(id);
+
+      if (connection?.status === ConnectionStatusEnum.AUTHENTICATED) {
+        return connection;
+      }
+    }
+
+    return null;
+  }
+
   public save(connection: InterfaceConnection): void {
     const oldConnection = this.connections.get(connection.id);
 
@@ -152,9 +166,7 @@ export class ConnectionService {
       });
     }
 
-    const exists = this.findConnectionsByPublicKey(publicKey).some(
-      (connectionByPublicKey) => connectionByPublicKey.status === ConnectionStatusEnum.AUTHENTICATED,
-    );
+    const exists = this.findAuthenticatedConnectionByPublicKey(publicKey) !== null;
 
     this.send(connection, CONNECTION_CONSTANT.FIND_CONNECTION_BY_PUBLIC_KEY_RESPONSE, {
       requestId,
