@@ -1,5 +1,5 @@
 import { registerDecorator, ValidationOptions, ValidationArguments } from "class-validator";
-import { isByteLike, toUint8Array } from "../../bytes.js";
+import { isByteLike, toUint8Array } from "../../utils/bytes.util.js";
 
 export function IsByteLength(options: Partial<ValidationOptions> & { max: number }): PropertyDecorator {
   return (target, propertyKey) => {

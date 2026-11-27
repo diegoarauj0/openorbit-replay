@@ -1,7 +1,7 @@
-import { ConnectionStatusEnum, InterfaceConnection } from "../connection.type.js";
+import { ConnectionStatusEnum, InterfaceConnection } from "../types/connection.type.js";
 import { CONNECTION_CONSTANT } from "../connection.constant.js";
-import { bytesToHexDeep } from "../../../shared/bytes.js";
-import { resolveRequestId } from "../../../shared/requestId.js";
+import { bytesToHexDeep } from "../../../shared/utils/bytes.util.js";
+import { resolveRequestId } from "../../../shared/utils/requestId.util.js";
 import { WsException } from "@nestjs/websockets";
 import { Injectable, Logger } from "@nestjs/common";
 import { WebSocket } from "ws";

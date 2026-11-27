@@ -1,6 +1,6 @@
 import type { PipeTransform } from "@nestjs/common";
 import { Injectable } from "@nestjs/common";
-import { resolveRequestId } from "../requestId.js";
+import { resolveRequestId } from "../utils/requestId.util.js";
 
 @Injectable()
 export class RequestIdPipe implements PipeTransform {

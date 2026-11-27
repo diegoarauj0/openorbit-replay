@@ -1,5 +1,5 @@
 import { ConnectionService } from "../../connections/services/connection.service.js";
-import { ConnectionStatusEnum } from "../../connections/connection.type.js";
+import { ConnectionStatusEnum } from "../../connections/types/connection.type.js";
 import { AUTH_CONSTANT } from "../auth.constant.js";
 import { suite } from "../../../shared/suite.js";
 import { WsException } from "@nestjs/websockets";

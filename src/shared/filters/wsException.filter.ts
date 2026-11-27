@@ -1,7 +1,7 @@
 import type { ArgumentsHost, WsExceptionFilter as InterfaceWsExceptionFilter } from "@nestjs/common";
 import { Catch, Injectable, Logger } from "@nestjs/common";
-import { formatErrorForLog } from "../error.util.js";
-import { resolveRequestId } from "../requestId.js";
+import { formatErrorForLog } from "../utils/error.util.js";
+import { resolveRequestId } from "../utils/requestId.util.js";
 import { WsException } from "@nestjs/websockets";
 import { WebSocket } from "ws";
 

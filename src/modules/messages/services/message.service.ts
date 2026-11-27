@@ -1,12 +1,12 @@
 import { ConnectionService } from "../../connections/services/connection.service.js";
-import { ConnectionStatusEnum } from "../../connections/connection.type.js";
+import { ConnectionStatusEnum } from "../../connections/types/connection.type.js";
 import { MESSAGE_CONSTANT } from "../message.constant.js";
 import { SendMessageDto } from "../message.dto.js";
 import { WsException } from "@nestjs/websockets";
 import { Injectable, Logger } from "@nestjs/common";
 import crypto from "node:crypto";
 import { WebSocket } from "ws";
-import { formatErrorForLog } from "../../../shared/error.util.js";
+import { formatErrorForLog } from "../../../shared/utils/error.util.js";
 
 @Injectable()
 export class MessageService {

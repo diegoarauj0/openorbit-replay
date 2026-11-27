@@ -1,6 +1,6 @@
 import { ConnectionService } from "../../connections/services/connection.service.js";
 import { IS_OPTIONAL_AUTH } from "../decorators/isOptionalAuth.decorator.js";
-import { ConnectionStatusEnum } from "../../connections/connection.type.js";
+import { ConnectionStatusEnum } from "../../connections/types/connection.type.js";
 import { CanActivate, ExecutionContext, Injectable, Logger } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 

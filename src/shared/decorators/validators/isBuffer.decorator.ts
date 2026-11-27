@@ -1,5 +1,5 @@
 import { registerDecorator, ValidationOptions, ValidationArguments } from "class-validator";
-import { isByteLike } from "../../bytes.js";
+import { isByteLike } from "../../utils/bytes.util.js";
 
 export function IsBuffer(options?: ValidationOptions): PropertyDecorator {
   return (target, propertyKey) => {

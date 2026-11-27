@@ -1,10 +1,10 @@
 import { AppModule, ObserveInstrument } from "./app.module.js";
-import { wsMessageParser } from "./shared/wsMessageParser.js";
+import { wsMessageParser } from "./shared/parsers/wsMessage.parser.js";
 import { WsAdapter } from "@nestjs/platform-ws";
 import { Logger } from "@nestjs/common";
 import { WsValidationPipe } from "./shared/pipes/wsValidation.pipe.js";
 import { RequestIdPipe } from "./shared/pipes/requestId.pipe.js";
-import { formatErrorForLog } from "./shared/error.util.js";
+import { formatErrorForLog } from "./shared/utils/error.util.js";
 import { NestFactory } from "@nestjs/core";
 
 const logger = new Logger("Bootstrap");
