@@ -3,17 +3,19 @@ import { ConnectionStatusEnum } from "../../connections/connection.type.js";
 import { AUTH_CONSTANT } from "../auth.constant.js";
 import { suite } from "../../../shared/suite.js";
 import { WsException } from "@nestjs/websockets";
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import crypto from "node:crypto";
 import WebSocket from "ws";
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   private readonly challenges = new Map<string, Buffer<ArrayBuffer>>();
 
   constructor(private readonly connectionService: ConnectionService) {}
 
-  public async verify(decrypted: Buffer<ArrayBuffer>, client: WebSocket): Promise<void> {
+  public async verify(decrypted: Buffer<ArrayBuffer>, requestId: string, client: WebSocket): Promise<void> {
     const connection = this.connectionService.findConnectionByClient(client);
 
     if (connection === null) {
@@ -33,10 +35,8 @@ export class AuthService {
     const challenge = this.challenges.get(connection.id);
 
     if (!challenge || !challenge.equals(decrypted)) {
-      throw new WsException({
-        type: "INVALID_CHALLENGE",
-        message: "Invalid challenge.",
-      });
+      this.logger.warn(`Challenge verification failed (connectionId=${connection.id}, requestId=${requestId})`);
+      return this.connectionService.send(connection, AUTH_CONSTANT.CONFIRMATION, { accepted: false, requestId });
     }
 
     this.challenges.delete(connection.id);
@@ -44,6 +44,10 @@ export class AuthService {
     connection.status = ConnectionStatusEnum.AUTHENTICATED;
 
     this.connectionService.save(connection);
+
+    this.logger.log(`Connection authenticated (connectionId=${connection.id}, requestId=${requestId})`);
+
+    this.connectionService.send(connection, AUTH_CONSTANT.CONFIRMATION, { accepted: true, requestId });
   }
 
   public async authenticate(publicKey: Buffer<ArrayBuffer>, requestId: string, client: WebSocket): Promise<void> {
@@ -63,6 +67,8 @@ export class AuthService {
       });
     }
 
+    this.logger.debug(`Authentication started (connectionId=${connection.id}, requestId=${requestId})`);
+
     const bytes = crypto.randomBytes(32);
 
     const cryptoKey = await suite.kem.deserializePublicKey(publicKey);
@@ -79,6 +85,8 @@ export class AuthService {
     connection.status = ConnectionStatusEnum.AUTHENTICATING;
 
     this.connectionService.save(connection);
+
+    this.logger.log(`Authentication challenge sent (connectionId=${connection.id}, requestId=${requestId})`);
 
     this.connectionService.send(connection, AUTH_CONSTANT.CHALLENGE, {
       requestId,

@@ -3,12 +3,14 @@ import { ConnectionStatusEnum } from "../../connections/connection.type.js";
 import { MESSAGE_CONSTANT } from "../message.constant.js";
 import { SendMessageDto } from "../message.dto.js";
 import { WsException } from "@nestjs/websockets";
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import crypto from "node:crypto";
 import { WebSocket } from "ws";
 
 @Injectable()
 export class MessageService {
+  private readonly logger = new Logger(MessageService.name);
+
   constructor(private readonly connectionService: ConnectionService) {}
 
   public send({ to, content, requestId }: SendMessageDto, client: WebSocket): void {
@@ -26,6 +28,10 @@ export class MessageService {
     const recipients = connections.filter((connection) => connection.status === ConnectionStatusEnum.AUTHENTICATED);
 
     if (recipients.length === 0) {
+      this.logger.warn(
+        `Message not delivered: recipient not connected (requestId=${requestId}, messageId=${messageId})`,
+      );
+
       const payload = {
         reason: "RECIPIENT_NOT_CONNECTED",
         delivered: false,
@@ -46,7 +52,14 @@ export class MessageService {
           content,
         });
       }
-    } catch {
+
+      this.logger.debug(`Message forwarded to recipients (messageId=${messageId}, recipients=${recipients.length})`);
+    } catch (error) {
+      this.logger.error(
+        `Failed to deliver message (requestId=${requestId}, messageId=${messageId})`,
+        error instanceof Error ? error.stack : String(error),
+      );
+
       return this.connectionService.send(sender, MESSAGE_CONSTANT.DELIVERY, {
         requestId,
         messageId,
@@ -55,6 +68,10 @@ export class MessageService {
         reason: "DELIVERY_FAILED",
       });
     }
+
+    this.logger.log(
+      `Message delivered (requestId=${requestId}, messageId=${messageId}, recipients=${recipients.length})`,
+    );
 
     this.connectionService.send(sender, MESSAGE_CONSTANT.DELIVERY, {
       requestId,

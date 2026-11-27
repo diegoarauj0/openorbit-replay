@@ -1,11 +1,14 @@
 import { ConnectionStatusEnum, InterfaceConnection } from "../connection.type.js";
 import { CONNECTION_CONSTANT } from "../connection.constant.js";
+import { bytesToHexDeep } from "../../../shared/bytes.js";
 import { WsException } from "@nestjs/websockets";
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { WebSocket } from "ws";
 
 @Injectable()
 export class ConnectionService {
+  private readonly logger = new Logger(ConnectionService.name);
+
   private readonly connections: Map<string, InterfaceConnection> = new Map();
   private readonly connectionsByPublicKey: Map<string, Set<string>> = new Map();
   private readonly publicKeyByConnectionId: Map<string, string> = new Map();
@@ -25,12 +28,16 @@ export class ConnectionService {
     });
 
     this.connectionArray.push(connectionId);
+
+    this.logger.debug(`Connection created (connectionId=${connectionId})`);
   }
 
   public removeConnectionByClient(client: WebSocket): void {
     const connectionId = this.connectionsByClient.get(client);
 
-    if (!connectionId) return;
+    if (!connectionId) {
+      return this.logger.warn("Received disconnect for an unknown client");
+    }
 
     const publicKey = this.publicKeyByConnectionId.get(connectionId);
 
@@ -54,6 +61,8 @@ export class ConnectionService {
     if (index !== -1) {
       this.connectionArray.splice(index, 1);
     }
+
+    this.logger.debug(`Connection removed (connectionId=${connectionId})`);
   }
 
   public findConnectionByClient(client: WebSocket): InterfaceConnection | null {
@@ -116,6 +125,8 @@ export class ConnectionService {
       return [];
     }
 
+    this.logger.debug(`Listing connections (start=${start}, limit=${limit}, total=${this.connectionArray.length})`);
+
     const connectionIds = this.connectionArray.slice(start, start + limit);
     const connections: InterfaceConnection[] = [];
 
@@ -172,6 +183,7 @@ export class ConnectionService {
   }
 
   public send(connection: InterfaceConnection, event: string, payload: unknown): void {
-    connection.socket.emit(event, payload);
+    this.logger.verbose(`Sending WebSocket event (event=${event}, connectionId=${connection.id})`);
+    connection.socket.send(JSON.stringify({ event, data: bytesToHexDeep(payload) }));
   }
 }

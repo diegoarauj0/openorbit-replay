@@ -1,9 +1,9 @@
-import { ConnectedSocket, MessageBody, SubscribeMessage, WebSocketGateway } from "@nestjs/websockets";
+import { ConnectedSocket, MessageBody, SubscribeMessage, WebSocketGateway, WsException } from "@nestjs/websockets";
+import { isOptionalAuth } from "../decorators/isOptionalAuth.decorator.js";
 import { AuthenticateDto, VerifyDto } from "../auth.dto.js";
 import { AuthService } from "../services/auth.service.js";
 import { AUTH_CONSTANT } from "../auth.constant.js";
 import WebSocket from "ws";
-import { isOptionalAuth } from "../decorators/isOptionalAuth.decorator.js";
 
 @WebSocketGateway()
 export class AuthGateway {
@@ -18,6 +18,6 @@ export class AuthGateway {
   @isOptionalAuth()
   @SubscribeMessage(AUTH_CONSTANT.VERIFY)
   public verify(@MessageBody() payload: VerifyDto, @ConnectedSocket() client: WebSocket): void {
-    void this.authService.verify(payload.decrypted, client);
+    void this.authService.verify(payload.decrypted, payload.requestId, client);
   }
 }

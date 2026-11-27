@@ -1,4 +1,5 @@
 import { registerDecorator, ValidationOptions, ValidationArguments } from "class-validator";
+import { isByteLike } from "../../bytes.js";
 
 export function IsBuffer(options?: ValidationOptions): PropertyDecorator {
   return (target, propertyKey) => {
@@ -9,11 +10,11 @@ export function IsBuffer(options?: ValidationOptions): PropertyDecorator {
       options,
       validator: {
         validate(value: unknown): boolean {
-          return Buffer.isBuffer(value);
+          return isByteLike(value);
         },
 
         defaultMessage(args: ValidationArguments): string {
-          return `${args.property} must be a Buffer`;
+          return `${args.property} must be a hex string`;
         },
       },
     });
