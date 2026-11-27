@@ -1,5 +1,5 @@
 export const MESSAGE_CONSTANT = {
   SEND: "reply.message.send",
-  RECEIVE: "push.message.receive",
-  DELIVERY: "push.message.delivery",
+  SEND_DELIVERY: "push.message.send",
+  SEND_RECEIVE: "push.message.send.receive",
 };

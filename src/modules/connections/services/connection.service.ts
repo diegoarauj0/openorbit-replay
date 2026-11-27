@@ -1,6 +1,7 @@
 import { ConnectionStatusEnum, InterfaceConnection } from "../connection.type.js";
 import { CONNECTION_CONSTANT } from "../connection.constant.js";
 import { bytesToHexDeep } from "../../../shared/bytes.js";
+import { resolveRequestId } from "../../../shared/requestId.js";
 import { WsException } from "@nestjs/websockets";
 import { Injectable, Logger } from "@nestjs/common";
 import { WebSocket } from "ws";
@@ -155,7 +156,7 @@ export class ConnectionService {
       (connectionByPublicKey) => connectionByPublicKey.status === ConnectionStatusEnum.AUTHENTICATED,
     );
 
-    this.send(connection, CONNECTION_CONSTANT.SEND_CONNECTION_BY_PUBLIC_KEY, {
+    this.send(connection, CONNECTION_CONSTANT.FIND_CONNECTION_BY_PUBLIC_KEY_RESPONSE, {
       requestId,
       publicKey,
       exists,
@@ -174,7 +175,7 @@ export class ConnectionService {
 
     const connections = this.findAllConnections(start, limit);
 
-    this.send(connection, CONNECTION_CONSTANT.SEND_ALL_CONNECTIONS, {
+    this.send(connection, CONNECTION_CONSTANT.FIND_ALL_CONNECTIONS_RESPONSE, {
       requestId,
       connections: connections.map(({ publicKey, id, connectedAt }) => ({ publicKey, id, connectedAt })),
       limit,
@@ -182,8 +183,10 @@ export class ConnectionService {
     });
   }
 
-  public send(connection: InterfaceConnection, event: string, payload: unknown): void {
+  public send(connection: InterfaceConnection, event: string, payload: object): void {
+    const data = { ...payload, requestId: resolveRequestId(payload) };
+
     this.logger.verbose(`Sending WebSocket event (event=${event}, connectionId=${connection.id})`);
-    connection.socket.send(JSON.stringify({ event, data: bytesToHexDeep(payload) }));
+    connection.socket.send(JSON.stringify({ event, data: bytesToHexDeep(data) }));
   }
 }

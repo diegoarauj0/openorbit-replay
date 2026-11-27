@@ -6,6 +6,7 @@ import { WsException } from "@nestjs/websockets";
 import { Injectable, Logger } from "@nestjs/common";
 import crypto from "node:crypto";
 import { WebSocket } from "ws";
+import { formatErrorForLog } from "../../../shared/error.util.js";
 
 @Injectable()
 export class MessageService {
@@ -40,12 +41,12 @@ export class MessageService {
         to,
       };
 
-      return this.connectionService.send(sender, MESSAGE_CONSTANT.DELIVERY, payload);
+      return this.connectionService.send(sender, MESSAGE_CONSTANT.SEND_DELIVERY, payload);
     }
 
     try {
       for (const recipient of recipients) {
-        this.connectionService.send(recipient, MESSAGE_CONSTANT.RECEIVE, {
+        this.connectionService.send(recipient, MESSAGE_CONSTANT.SEND_RECEIVE, {
           requestId,
           messageId,
           from: sender.publicKey,
@@ -57,10 +58,10 @@ export class MessageService {
     } catch (error) {
       this.logger.error(
         `Failed to deliver message (requestId=${requestId}, messageId=${messageId})`,
-        error instanceof Error ? error.stack : String(error),
+        formatErrorForLog(error),
       );
 
-      return this.connectionService.send(sender, MESSAGE_CONSTANT.DELIVERY, {
+      return this.connectionService.send(sender, MESSAGE_CONSTANT.SEND_DELIVERY, {
         requestId,
         messageId,
         to,
@@ -73,7 +74,7 @@ export class MessageService {
       `Message delivered (requestId=${requestId}, messageId=${messageId}, recipients=${recipients.length})`,
     );
 
-    this.connectionService.send(sender, MESSAGE_CONSTANT.DELIVERY, {
+    this.connectionService.send(sender, MESSAGE_CONSTANT.SEND_DELIVERY, {
       requestId,
       messageId,
       to,

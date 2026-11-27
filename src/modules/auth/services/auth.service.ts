@@ -36,7 +36,7 @@ export class AuthService {
 
     if (!challenge || !challenge.equals(decrypted)) {
       this.logger.warn(`Challenge verification failed (connectionId=${connection.id}, requestId=${requestId})`);
-      return this.connectionService.send(connection, AUTH_CONSTANT.CONFIRMATION, { accepted: false, requestId });
+      return this.connectionService.send(connection, AUTH_CONSTANT.VERIFY_CONFIRMATION, { accepted: false, requestId });
     }
 
     this.challenges.delete(connection.id);
@@ -47,7 +47,7 @@ export class AuthService {
 
     this.logger.log(`Connection authenticated (connectionId=${connection.id}, requestId=${requestId})`);
 
-    this.connectionService.send(connection, AUTH_CONSTANT.CONFIRMATION, { accepted: true, requestId });
+    this.connectionService.send(connection, AUTH_CONSTANT.VERIFY_CONFIRMATION, { accepted: true, requestId });
   }
 
   public async authenticate(publicKey: Buffer<ArrayBuffer>, requestId: string, client: WebSocket): Promise<void> {
@@ -88,7 +88,7 @@ export class AuthService {
 
     this.logger.log(`Authentication challenge sent (connectionId=${connection.id}, requestId=${requestId})`);
 
-    this.connectionService.send(connection, AUTH_CONSTANT.CHALLENGE, {
+    this.connectionService.send(connection, AUTH_CONSTANT.AUTHENTICATE_CHALLENGE, {
       requestId,
       data: encrypted,
       enc: sender.enc,

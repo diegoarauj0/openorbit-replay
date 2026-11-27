@@ -2,6 +2,11 @@ import { Logger } from "@nestjs/common";
 
 type WsMessageData = string | Buffer | ArrayBuffer | Buffer[];
 
+interface InterfaceWsMessage {
+  event: string;
+  data: unknown;
+}
+
 const logger = new Logger("WsMessageParser");
 
 function reviveBuffer(_key: string, value: unknown): unknown {
@@ -31,15 +36,29 @@ function toString(data: WsMessageData): string {
   return data.toString();
 }
 
-export function wsMessageParser(data: WsMessageData): { event: string; data: unknown } | void {
+export function wsMessageParser(data: WsMessageData): InterfaceWsMessage | void {
+  let message: unknown;
+
   try {
-    const message = JSON.parse(toString(data), reviveBuffer) as { event: string; data: unknown };
-
-    logger.verbose(`WebSocket message parsed (event=${message.event})`);
-
-    return message;
-  } catch (error) {
-    logger.error("Failed to parse WebSocket message", error instanceof Error ? error.stack : String(error));
-    throw error;
+    message = JSON.parse(toString(data), reviveBuffer);
+  } catch {
+    return;
   }
+
+  if (
+    typeof message !== "object" ||
+    message === null ||
+    Array.isArray(message) ||
+    !("event" in message) ||
+    typeof message.event !== "string" ||
+    message.event.length === 0
+  ) {
+    return;
+  }
+
+  const parsed = message as { event: string; data?: unknown };
+
+  logger.verbose(`WebSocket message parsed (event=${parsed.event})`);
+
+  return { event: parsed.event, data: parsed.data };
 }
