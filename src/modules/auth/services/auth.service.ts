@@ -115,4 +115,25 @@ export class AuthService {
       enc: sender.enc,
     });
   }
+
+  public logout(client: WebSocket): void {
+    const connection = this.connectionService.findConnectionByClient(client);
+
+    if (connection === null) {
+      return;
+    }
+
+    this.challenges.delete(connection.id);
+
+    if (connection.status === ConnectionStatusEnum.CONNECTED && connection.publicKey === undefined) {
+      return;
+    }
+
+    connection.status = ConnectionStatusEnum.CONNECTED;
+    delete connection.publicKey;
+
+    this.connectionService.save(connection);
+
+    this.logger.log(`Connection authentication removed (connectionId=${connection.id})`);
+  }
 }

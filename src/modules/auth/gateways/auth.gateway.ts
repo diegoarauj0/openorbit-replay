@@ -23,4 +23,10 @@ export class AuthGateway {
   public async verify(@MessageBody() payload: VerifyDto, @ConnectedSocket() client: WebSocket): Promise<void> {
     await this.authService.verify(payload.decrypted, payload.requestId, client);
   }
+
+  @isOptionalAuth()
+  @SubscribeMessage(AUTH_CONSTANT.LOGOUT)
+  public logout(@ConnectedSocket() client: WebSocket): void {
+    this.authService.logout(client);
+  }
 }
