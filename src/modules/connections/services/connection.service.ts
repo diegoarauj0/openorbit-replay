@@ -166,12 +166,12 @@ export class ConnectionService {
       });
     }
 
-    const exists = this.findAuthenticatedConnectionByPublicKey(publicKey) !== null;
+    const exist = this.findAuthenticatedConnectionByPublicKey(publicKey) !== null;
 
     this.send(connection, CONNECTION_CONSTANT.FIND_CONNECTION_BY_PUBLIC_KEY_RESPONSE, {
       requestId,
       publicKey,
-      exists,
+      exist,
     });
   }
 
