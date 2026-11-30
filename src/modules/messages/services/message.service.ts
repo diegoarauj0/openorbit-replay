@@ -3,7 +3,6 @@ import { MESSAGE_CONSTANT } from "../message.constant.js";
 import { SendMessageDto } from "../message.dto.js";
 import { WsException } from "@nestjs/websockets";
 import { Injectable, Logger } from "@nestjs/common";
-import crypto from "node:crypto";
 import { WebSocket } from "ws";
 import { formatErrorForLog } from "../../../shared/utils/error.util.js";
 
@@ -23,55 +22,37 @@ export class MessageService {
       });
     }
 
-    const messageId = crypto.randomUUID();
     const recipient = this.connectionService.findAuthenticatedConnectionByPublicKey(to);
 
     if (recipient === null) {
-      this.logger.warn(
-        `Message not delivered: recipient not connected (requestId=${requestId}, messageId=${messageId})`,
-      );
+      this.logger.warn(`Message not delivered: recipient not connected (requestId=${requestId})`);
 
-      const payload = {
-        reason: "RECIPIENT_NOT_CONNECTED",
-        delivered: false,
-        requestId,
-        messageId,
-        to,
-      };
-
-      return this.connectionService.send(sender, MESSAGE_CONSTANT.SEND_DELIVERY, payload);
+      throw new WsException({
+        type: "RECIPIENT_NOT_CONNECTED",
+        message: "Recipient not connected.",
+      });
     }
 
     try {
       this.connectionService.send(recipient, MESSAGE_CONSTANT.SEND_RECEIVE, {
         requestId,
-        messageId,
         from: sender.publicKey,
         content,
       });
     } catch (error) {
-      this.logger.error(
-        `Failed to deliver message (requestId=${requestId}, messageId=${messageId})`,
-        formatErrorForLog(error),
-      );
+      this.logger.error(`Failed to deliver message (requestId=${requestId})`, formatErrorForLog(error));
 
-      return this.connectionService.send(sender, MESSAGE_CONSTANT.SEND_DELIVERY, {
-        requestId,
-        messageId,
-        to,
-        delivered: false,
-        reason: "DELIVERY_FAILED",
+      throw new WsException({
+        type: "DELIVERY_FAILED",
+        message: "Failed to deliver message.",
       });
     }
 
-    this.logger.log(`Message delivered (requestId=${requestId}, messageId=${messageId}, connectionId=${recipient.id})`);
+    this.logger.log(`Message delivered (requestId=${requestId}, connectionId=${recipient.id})`);
 
-    this.connectionService.send(sender, MESSAGE_CONSTANT.SEND_DELIVERY, {
+    this.connectionService.send(sender, MESSAGE_CONSTANT.SEND_DELIVERED, {
       requestId,
-      messageId,
       to,
-      delivered: true,
-      reason: null,
     });
   }
 }
