@@ -77,9 +77,7 @@ describe("AuthService", () => {
     });
 
     it("deve lançar uma exceção quando o peer já estiver autenticado", async () => {
-      peerServiceMock.findPeerByClient.mockReturnValue(
-        createPeer({ status: PeerStatusEnum.AUTHENTICATED }),
-      );
+      peerServiceMock.findPeerByClient.mockReturnValue(createPeer({ status: PeerStatusEnum.AUTHENTICATED }));
 
       await expect(authService.authenticate(publicKey, requestId, websocketMock)).rejects.toMatchObject({
         error: {

@@ -1,6 +1,6 @@
+import { resolveRequestId } from "../utils/requestId.util.js";
 import type { PipeTransform } from "@nestjs/common";
 import { Injectable } from "@nestjs/common";
-import { resolveRequestId } from "../utils/requestId.util.js";
 
 @Injectable()
 export class RequestIdPipe implements PipeTransform {
@@ -11,9 +11,7 @@ export class RequestIdPipe implements PipeTransform {
 
     const prototype = Object.getPrototypeOf(value);
 
-    if (prototype !== Object.prototype && prototype !== null) {
-      return value;
-    }
+    if (prototype !== Object.prototype && prototype !== null) return value;
 
     (value as { requestId?: unknown }).requestId = resolveRequestId(value);
 

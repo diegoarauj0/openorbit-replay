@@ -1,7 +1,7 @@
 import type { ArgumentsHost, WsExceptionFilter as InterfaceWsExceptionFilter } from "@nestjs/common";
+import { resolveRequestId } from "../utils/requestId.util.js";
 import { Catch, Injectable, Logger } from "@nestjs/common";
 import { formatErrorForLog } from "../utils/error.util.js";
-import { resolveRequestId } from "../utils/requestId.util.js";
 import { WsException } from "@nestjs/websockets";
 import { WebSocket } from "ws";
 
@@ -40,33 +40,38 @@ export class WsExceptionFilter implements InterfaceWsExceptionFilter<unknown> {
   }
 
   private toPayload(exception: unknown, requestId: string): InterfaceExceptionPayload {
-    if (exception instanceof WsException) {
-      const error = exception.getError();
-
-      if (typeof error === "string") {
-        return {
-          requestId,
-          type: "WS_EXCEPTION",
-          message: error,
-          details: null,
-        };
-      }
-
-      const isValidObject =
-        typeof error === "object" && error !== null && !Array.isArray(error) && !(error instanceof Error);
-
-      if (isValidObject) {
-        const type = "type" in error && typeof error.type === "string" ? error.type : "WS_EXCEPTION";
-
-        const message =
-          "message" in error && typeof error.message === "string" ? error.message : "WebSocket request failed.";
-
-        const details = "details" in error ? (error.details ?? null) : null;
-
-        return { requestId, type, message, details };
-      }
+    if (!(exception instanceof WsException)) {
+      return this.toInternalError(exception, requestId);
     }
 
+    const error = exception.getError();
+
+    if (typeof error === "string") {
+      return {
+        requestId,
+        type: "WS_EXCEPTION",
+        message: error,
+        details: null,
+      };
+    }
+
+    if (!this.isExceptionObject(error)) {
+      return this.toInternalError(exception, requestId);
+    }
+
+    return {
+      requestId,
+      type: typeof error.type === "string" ? error.type : "WS_EXCEPTION",
+      message: typeof error.message === "string" ? error.message : "WebSocket request failed.",
+      details: error.details ?? null,
+    };
+  }
+
+  private isExceptionObject(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value) && !(value instanceof Error);
+  }
+
+  private toInternalError(exception: unknown, requestId: string): InterfaceExceptionPayload {
     this.logger.error("Unhandled WebSocket exception", formatErrorForLog(exception));
 
     return { requestId, ...INTERNAL_ERROR_DETAILS };
