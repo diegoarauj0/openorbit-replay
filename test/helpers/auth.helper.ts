@@ -44,7 +44,7 @@ export async function authenticateClient(client: WebSocket, requestId = crypto.r
 }
 
 export async function authenticateChallenge(client: WebSocket, requestId = crypto.randomUUID()) {
-  const { privateKey, publicKey: generatedPublicKey } = await suite.kem.generateKeyPair();
+  const { publicKey: generatedPublicKey } = await suite.kem.generateKeyPair();
 
   const publicKeyHex = toHex(await suite.kem.serializePublicKey(generatedPublicKey));
 

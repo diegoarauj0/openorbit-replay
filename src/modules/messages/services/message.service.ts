@@ -1,12 +1,12 @@
-import { PeerService } from "../../peers/services/peer.service.js";
-import { MESSAGE_CONSTANT } from "../message.constant.js";
-import { SendMessageDto } from "../message.dto.js";
-import { Injectable, Logger } from "@nestjs/common";
-import { WebSocket } from "ws";
-import { formatErrorForLog } from "../../../shared/utils/error.util.js";
-import { InvalidPeerException } from "../../../shared/exceptions/invalidPeer.exception.js";
 import { RecipientNotConnectedException } from "../../../shared/exceptions/recipientNotConnected.exception.js";
 import { DeliveryFailedException } from "../../../shared/exceptions/deliveryFailed.exception.js";
+import { InvalidPeerException } from "../../../shared/exceptions/invalidPeer.exception.js";
+import { formatErrorForLog } from "../../../shared/utils/error.util.js";
+import { PeerService } from "../../peers/services/peer.service.js";
+import { MESSAGE_CONSTANT } from "../message.constant.js";
+import { Injectable, Logger } from "@nestjs/common";
+import { SendMessageDto } from "../message.dto.js";
+import { WebSocket } from "ws";
 
 @Injectable()
 export class MessageService {
@@ -17,15 +17,12 @@ export class MessageService {
   public send({ to, content, requestId }: SendMessageDto, client: WebSocket): void {
     const sender = this.peerService.findPeerByClient(client);
 
-    if (sender === null) {
-      throw new InvalidPeerException();
-    }
+    if (sender === null) throw new InvalidPeerException();
 
     const recipient = this.peerService.findAuthenticatedPeerByPublicKey(to);
 
     if (recipient === null) {
       this.logger.warn(`Message not delivered: recipient not connected (requestId=${requestId})`);
-
       throw new RecipientNotConnectedException();
     }
 
