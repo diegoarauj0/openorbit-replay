@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { PeerStatusEnum, InterfacePeer } from "../../peers/types/peer.type.js";
 import { IS_OPTIONAL_AUTH } from "../decorators/isOptionalAuth.decorator.js";
 import { PeerService } from "../../peers/services/peer.service.js";
-import { ExecutionContext } from "@nestjs/common";
+import { ExecutionContext, Logger } from "@nestjs/common";
 import { AuthGuard } from "./auth.guard.js";
 import { Reflector } from "@nestjs/core";
 import { Test } from "@nestjs/testing";
@@ -36,9 +36,19 @@ describe("AuthGuard", () => {
   });
 
   beforeEach(async () => {
+    vi.restoreAllMocks();
+    vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
+    vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    vi.spyOn(Logger.prototype, "debug").mockImplementation(() => undefined);
+    vi.spyOn(Logger.prototype, "verbose").mockImplementation(() => undefined);
+    Logger.overrideLogger(false);
+
     const module = await Test.createTestingModule({
       providers: [AuthGuard, Reflector, { provide: PeerService, useValue: peerServiceMock }],
     }).compile();
+
+    module.useLogger(false);
 
     authGuard = module.get<AuthGuard>(AuthGuard);
     reflector = module.get<Reflector>(Reflector);

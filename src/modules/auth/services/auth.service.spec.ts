@@ -7,6 +7,7 @@ import { PublicKeyInUseException } from "../../../shared/exceptions/publicKeyInU
 import { AUTH_CONSTANT } from "../auth.constant.js";
 import { suite } from "../../../shared/suite.js";
 import { AuthService } from "./auth.service.js";
+import { Logger } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { vi } from "vitest";
 import WebSocket from "ws";
@@ -55,9 +56,20 @@ describe("AuthService", () => {
   };
 
   beforeEach(async () => {
+
+    vi.restoreAllMocks();
+    vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
+    vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    vi.spyOn(Logger.prototype, "debug").mockImplementation(() => undefined);
+    vi.spyOn(Logger.prototype, "verbose").mockImplementation(() => undefined);
+    Logger.overrideLogger(false);
+
     const module = await Test.createTestingModule({
       providers: [AuthService, { useValue: peerServiceMock, provide: PeerService }],
     }).compile();
+
+    module.useLogger(false);
 
     authService = module.get<AuthService>(AuthService);
 

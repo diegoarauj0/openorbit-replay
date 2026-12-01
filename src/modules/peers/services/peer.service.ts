@@ -1,10 +1,10 @@
-import { resolveRequestId } from "../../../shared/utils/requestId.util.js";
+import { InvalidPeerException } from "../../../shared/exceptions/invalidPeer.exception.js";
 import { bytesToHexDeep, toHex } from "../../../shared/utils/bytes.util.js";
+import { resolveRequestId } from "../../../shared/utils/requestId.util.js";
 import { PeerStatusEnum, InterfacePeer } from "../types/peer.type.js";
 import { PEER_CONSTANT } from "../peer.constant.js";
 import { Injectable, Logger } from "@nestjs/common";
 import { WebSocket } from "ws";
-import { InvalidPeerException } from "../../../shared/exceptions/invalidPeer.exception.js";
 
 @Injectable()
 export class PeerService {
