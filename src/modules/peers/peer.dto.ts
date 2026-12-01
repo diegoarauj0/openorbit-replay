@@ -2,7 +2,7 @@ import { HexToBuffer } from "../../shared/decorators/transforms/hexToBuffer.deco
 import { IsBuffer } from "../../shared/decorators/validators/isBuffer.decorator.js";
 import { IsNotEmpty, IsString } from "class-validator";
 
-export class FindConnectionByPublicKeyDto {
+export class FindPeerByPublicKeyDto {
   @IsString()
   @IsNotEmpty()
   public requestId: string;
@@ -10,10 +10,10 @@ export class FindConnectionByPublicKeyDto {
   @HexToBuffer()
   @IsBuffer()
   @IsNotEmpty()
-  public publicKey: Buffer<ArrayBuffer>;
+  public publicKey: Uint8Array;
 }
 
-export class FindAllConnectionsDto {
+export class FindAllPeersDto {
   @IsString()
   @IsNotEmpty()
   public requestId: string;

@@ -1,6 +1,6 @@
-import { ConnectionService } from "../../connections/services/connection.service.js";
+import { PeerService } from "../../peers/services/peer.service.js";
 import { IS_OPTIONAL_AUTH } from "../decorators/isOptionalAuth.decorator.js";
-import { ConnectionStatusEnum } from "../../connections/types/connection.type.js";
+import { PeerStatusEnum } from "../../peers/types/peer.type.js";
 import { CanActivate, ExecutionContext, Injectable, Logger } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 
@@ -9,7 +9,7 @@ export class AuthGuard implements CanActivate {
   private readonly logger = new Logger(AuthGuard.name);
 
   constructor(
-    private readonly connectionService: ConnectionService,
+    private readonly peerService: PeerService,
     private readonly reflector: Reflector,
   ) {}
 
@@ -26,11 +26,11 @@ export class AuthGuard implements CanActivate {
       return true;
     }
 
-    const connection = this.connectionService.findConnectionByClient(client);
+    const peer = this.peerService.findPeerByClient(client);
 
-    if (connection === null || connection.status !== ConnectionStatusEnum.AUTHENTICATED) {
+    if (peer === null || peer.status !== PeerStatusEnum.AUTHENTICATED) {
       this.logger.warn(
-        `Rejected unauthenticated event (handler=${context.getHandler().name}, status=${connection?.status ?? "unknown"})`,
+        `Rejected unauthenticated event (handler=${context.getHandler().name}, status=${peer?.status ?? "unknown"})`,
       );
       return false;
     }

@@ -1,5 +1,5 @@
-import { ConnectionService } from "../../connections/services/connection.service.js";
-import { ConnectionStatusEnum } from "../../connections/types/connection.type.js";
+import { PeerService } from "../../peers/services/peer.service.js";
+import { PeerStatusEnum } from "../../peers/types/peer.type.js";
 import { AUTH_CONSTANT } from "../auth.constant.js";
 import { Injectable, Logger } from "@nestjs/common";
 import { suite } from "../../../shared/suite.js";
@@ -13,82 +13,82 @@ export class AuthService {
 
   private readonly challenges = new Map<string, Buffer<ArrayBuffer>>();
 
-  constructor(private readonly connectionService: ConnectionService) {}
+  constructor(private readonly peerService: PeerService) {}
 
-  public async verify(decrypted: Buffer<ArrayBuffer>, requestId: string, client: WebSocket): Promise<void> {
-    const connection = this.connectionService.findConnectionByClient(client);
+  public async verify(decrypted: Uint8Array, requestId: string, client: WebSocket): Promise<void> {
+    const peer = this.peerService.findPeerByClient(client);
 
-    if (connection === null) {
+    if (peer === null) {
       throw new WsException({
-        type: "INVALID_CONNECTION",
-        message: "Invalid connection.",
+        type: "INVALID_PEER",
+        message: "Invalid peer.",
       });
     }
 
-    if (connection.status !== ConnectionStatusEnum.AUTHENTICATING) {
+    if (peer.status !== PeerStatusEnum.AUTHENTICATING) {
       throw new WsException({
-        type: "INVALID_CONNECTION_STATUS",
-        message: "Connection is not authenticating.",
+        type: "INVALID_PEER_STATUS",
+        message: "Peer is not authenticating.",
       });
     }
 
-    const challenge = this.challenges.get(connection.id);
+    const challenge = this.challenges.get(peer.id);
 
     if (!challenge || !challenge.equals(decrypted)) {
-      this.logger.warn(`Challenge verification failed (connectionId=${connection.id}, requestId=${requestId})`);
-      return this.connectionService.send(connection, AUTH_CONSTANT.VERIFY_CONFIRMATION, { accepted: false, requestId });
+      this.logger.warn(`Challenge verification failed (peerId=${peer.id}, requestId=${requestId})`);
+      return this.peerService.send(peer, AUTH_CONSTANT.VERIFY_CONFIRMATION, { accepted: false, requestId });
     }
 
-    const owner = this.connectionService.findAuthenticatedConnectionByPublicKey(connection.publicKey!);
-    this.challenges.delete(connection.id);
+    const owner = this.peerService.findAuthenticatedPeerByPublicKey(peer.publicKey!);
+    this.challenges.delete(peer.id);
 
-    if (owner !== null && owner.id !== connection.id) {
-      connection.status = ConnectionStatusEnum.CONNECTED;
+    if (owner !== null && owner.id !== peer.id) {
+      peer.status = PeerStatusEnum.CONNECTED;
 
-      delete connection.publicKey;
+      delete peer.publicKey;
 
-      this.connectionService.save(connection);
+      this.peerService.save(peer);
 
       this.logger.warn(
-        `Public key already in use: authentication rejected (connectionId=${connection.id}, requestId=${requestId})`,
+        `Public key already in use: authentication rejected (peerId=${peer.id}, requestId=${requestId})`,
       );
 
-      return this.connectionService.send(connection, AUTH_CONSTANT.VERIFY_CONFIRMATION, { accepted: false, requestId });
+      return this.peerService.send(peer, AUTH_CONSTANT.VERIFY_CONFIRMATION, { accepted: false, requestId });
     }
 
-    connection.status = ConnectionStatusEnum.AUTHENTICATED;
+    peer.status = PeerStatusEnum.AUTHENTICATED;
 
-    this.connectionService.save(connection);
+    this.peerService.save(peer);
 
-    this.logger.log(`Connection authenticated (connectionId=${connection.id}, requestId=${requestId})`);
-    this.connectionService.send(connection, AUTH_CONSTANT.VERIFY_CONFIRMATION, { accepted: true, requestId });
+    this.logger.log(`Peer authenticated (peerId=${peer.id}, requestId=${requestId})`);
+    this.peerService.send(peer, AUTH_CONSTANT.VERIFY_CONFIRMATION, { accepted: true, requestId });
   }
 
-  public async authenticate(publicKey: Buffer<ArrayBuffer>, requestId: string, client: WebSocket): Promise<void> {
-    const connection = this.connectionService.findConnectionByClient(client);
+  public async authenticate(publicKey: Uint8Array, requestId: string, client: WebSocket): Promise<void> {
+    const peer = this.peerService.findPeerByClient(client);
 
-    if (connection === null) {
+    if (peer === null) {
       throw new WsException({
-        type: "INVALID_CONNECTION",
-        message: "Invalid connection.",
+        type: "INVALID_PEER",
+        message: "Invalid peer.",
       });
     }
 
-    if (connection.status === ConnectionStatusEnum.AUTHENTICATED) {
+    if (peer.status === PeerStatusEnum.AUTHENTICATED) {
       throw new WsException({
         type: "ALREADY_AUTHENTICATED",
-        message: "Connection is already authenticated.",
+        message: "Peer is already authenticated.",
       });
     }
 
-    if (this.connectionService.findAuthenticatedConnectionByPublicKey(publicKey) !== null) {
+    if (this.peerService.findAuthenticatedPeerByPublicKey(publicKey) !== null) {
       throw new WsException({
         type: "PUBLIC_KEY_IN_USE",
-        message: "Public key is already in use by another connection.",
+        message: "Public key is already in use by another peer.",
       });
     }
 
-    this.logger.debug(`Authentication started (connectionId=${connection.id}, requestId=${requestId})`);
+    this.logger.debug(`Authentication started (peerId=${peer.id}, requestId=${requestId})`);
 
     const bytes = crypto.randomBytes(32);
 
@@ -100,16 +100,16 @@ export class AuthService {
 
     const encrypted = await sender.seal(bytes);
 
-    this.challenges.set(connection.id, bytes);
+    this.challenges.set(peer.id, bytes);
 
-    connection.publicKey = publicKey;
-    connection.status = ConnectionStatusEnum.AUTHENTICATING;
+    peer.publicKey = publicKey;
+    peer.status = PeerStatusEnum.AUTHENTICATING;
 
-    this.connectionService.save(connection);
+    this.peerService.save(peer);
 
-    this.logger.log(`Authentication challenge sent (connectionId=${connection.id}, requestId=${requestId})`);
+    this.logger.log(`Authentication challenge sent (peerId=${peer.id}, requestId=${requestId})`);
 
-    this.connectionService.send(connection, AUTH_CONSTANT.AUTHENTICATE_CHALLENGE, {
+    this.peerService.send(peer, AUTH_CONSTANT.AUTHENTICATE_CHALLENGE, {
       requestId,
       data: encrypted,
       enc: sender.enc,
@@ -117,23 +117,21 @@ export class AuthService {
   }
 
   public logout(client: WebSocket): void {
-    const connection = this.connectionService.findConnectionByClient(client);
+    const peer = this.peerService.findPeerByClient(client);
 
-    if (connection === null) {
+    if (peer === null) return;
+
+    this.challenges.delete(peer.id);
+
+    if (peer.status === PeerStatusEnum.CONNECTED && peer.publicKey === undefined) {
       return;
     }
 
-    this.challenges.delete(connection.id);
+    peer.status = PeerStatusEnum.CONNECTED;
+    delete peer.publicKey;
 
-    if (connection.status === ConnectionStatusEnum.CONNECTED && connection.publicKey === undefined) {
-      return;
-    }
+    this.peerService.save(peer);
 
-    connection.status = ConnectionStatusEnum.CONNECTED;
-    delete connection.publicKey;
-
-    this.connectionService.save(connection);
-
-    this.logger.log(`Connection authentication removed (connectionId=${connection.id})`);
+    this.logger.log(`Peer authentication removed (peerId=${peer.id})`);
   }
 }

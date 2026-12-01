@@ -1,4 +1,4 @@
-import { ConnectionService } from "../../connections/services/connection.service.js";
+import { PeerService } from "../../peers/services/peer.service.js";
 import { MESSAGE_CONSTANT } from "../message.constant.js";
 import { SendMessageDto } from "../message.dto.js";
 import { WsException } from "@nestjs/websockets";
@@ -10,19 +10,19 @@ import { formatErrorForLog } from "../../../shared/utils/error.util.js";
 export class MessageService {
   private readonly logger = new Logger(MessageService.name);
 
-  constructor(private readonly connectionService: ConnectionService) {}
+  constructor(private readonly peerService: PeerService) {}
 
   public send({ to, content, requestId }: SendMessageDto, client: WebSocket): void {
-    const sender = this.connectionService.findConnectionByClient(client);
+    const sender = this.peerService.findPeerByClient(client);
 
     if (sender === null) {
       throw new WsException({
-        type: "INVALID_CONNECTION",
-        message: "Invalid connection.",
+        type: "INVALID_PEER",
+        message: "Invalid peer.",
       });
     }
 
-    const recipient = this.connectionService.findAuthenticatedConnectionByPublicKey(to);
+    const recipient = this.peerService.findAuthenticatedPeerByPublicKey(to);
 
     if (recipient === null) {
       this.logger.warn(`Message not delivered: recipient not connected (requestId=${requestId})`);
@@ -34,7 +34,7 @@ export class MessageService {
     }
 
     try {
-      this.connectionService.send(recipient, MESSAGE_CONSTANT.SEND_RECEIVE, {
+      this.peerService.send(recipient, MESSAGE_CONSTANT.SEND_RECEIVE, {
         requestId,
         from: sender.publicKey,
         content,
@@ -48,9 +48,9 @@ export class MessageService {
       });
     }
 
-    this.logger.log(`Message delivered (requestId=${requestId}, connectionId=${recipient.id})`);
+    this.logger.log(`Message delivered (requestId=${requestId}, peerId=${recipient.id})`);
 
-    this.connectionService.send(sender, MESSAGE_CONSTANT.SEND_DELIVERED, {
+    this.peerService.send(sender, MESSAGE_CONSTANT.SEND_DELIVERED, {
       requestId,
       to,
     });

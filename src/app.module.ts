@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
 import { createObserveModule } from "@nestjs/observe";
 import { AuthModule } from "./modules/auth/auth.module.js";
-import { ConnectionsModule } from "./modules/connections/connections.module.js";
+import { PeersModule } from "./modules/peers/peers.module.js";
 import { MessagesModule } from "./modules/messages/messages.module.js";
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -13,7 +13,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       appSecret: process.env.OBSERVE_APP_SECRET ?? "YOUR_APP_SECRET",
       serviceId: "openorbit-reply",
     }),
-    ConnectionsModule,
+    PeersModule,
     MessagesModule,
     AuthModule,
   ],
