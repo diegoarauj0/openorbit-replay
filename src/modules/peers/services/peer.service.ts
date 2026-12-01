@@ -1,19 +1,19 @@
-import { PeerStatusEnum, InterfacePeer } from "../types/peer.type.js";
 import { resolveRequestId } from "../../../shared/utils/requestId.util.js";
 import { bytesToHexDeep, toHex } from "../../../shared/utils/bytes.util.js";
+import { PeerStatusEnum, InterfacePeer } from "../types/peer.type.js";
 import { PEER_CONSTANT } from "../peer.constant.js";
 import { Injectable, Logger } from "@nestjs/common";
-import { WsException } from "@nestjs/websockets";
 import { WebSocket } from "ws";
+import { InvalidPeerException } from "../../../shared/exceptions/invalidPeer.exception.js";
 
 @Injectable()
 export class PeerService {
   private readonly logger = new Logger(PeerService.name);
 
-  private readonly peers: Map<string, InterfacePeer> = new Map();
   private readonly peersByPublicKey: Map<string, Set<string>> = new Map();
   private readonly publicKeyByPeerId: Map<string, string> = new Map();
   private readonly peerIdByClient: Map<WebSocket, string> = new Map();
+  private readonly peers: Map<string, InterfacePeer> = new Map();
   private readonly peerIds: string[] = [];
 
   public addPeer(client: WebSocket): void {
@@ -33,6 +33,39 @@ export class PeerService {
     this.logger.debug(`Peer created (peerId=${peerId})`);
   }
 
+  public removePeerById(id: string): void {
+    const peer = this.peers.get(id);
+
+    if (!peer) {
+      return this.logger.warn(`Received removal for an unknown peer (peerId=${id})`);
+    }
+
+    const publicKey = this.publicKeyByPeerId.get(id);
+
+    this.peers.delete(id);
+    this.peerIdByClient.delete(peer.socket);
+
+    if (publicKey) {
+      const peerIds = this.peersByPublicKey.get(publicKey);
+
+      peerIds?.delete(id);
+
+      if (peerIds?.size === 0) {
+        this.peersByPublicKey.delete(publicKey);
+      }
+
+      this.publicKeyByPeerId.delete(id);
+    }
+
+    const index = this.peerIds.indexOf(id);
+
+    if (index !== -1) {
+      this.peerIds.splice(index, 1);
+    }
+
+    this.logger.debug(`Peer removed (peerId=${id})`);
+  }
+
   public removePeerByClient(client: WebSocket): void {
     const peerId = this.peerIdByClient.get(client);
 
@@ -40,28 +73,7 @@ export class PeerService {
       return this.logger.warn("Received disconnect for an unknown client");
     }
 
-    const publicKey = this.publicKeyByPeerId.get(peerId);
-
-    this.peers.delete(peerId);
-    this.peerIdByClient.delete(client);
-
-    if (publicKey) {
-      const peerIds = this.peersByPublicKey.get(publicKey);
-
-      peerIds?.delete(peerId);
-
-      if (peerIds?.size === 0) {
-        this.peersByPublicKey.delete(publicKey);
-      }
-
-      this.publicKeyByPeerId.delete(peerId);
-    }
-
-    const index = this.peerIds.indexOf(peerId);
-
-    if (index !== -1) this.peerIds.splice(index, 1);
-
-    this.logger.debug(`Peer removed (peerId=${peerId})`);
+    this.removePeerById(peerId);
   }
 
   public findPeerByClient(client: WebSocket): InterfacePeer | null {
@@ -158,10 +170,7 @@ export class PeerService {
     const peer = this.findPeerByClient(client);
 
     if (peer === null) {
-      throw new WsException({
-        type: "INVALID_PEER",
-        message: "Invalid peer.",
-      });
+      throw new InvalidPeerException();
     }
 
     const exist = this.findAuthenticatedPeerByPublicKey(publicKey) !== null;
@@ -177,10 +186,7 @@ export class PeerService {
     const peer = this.findPeerByClient(client);
 
     if (peer === null) {
-      throw new WsException({
-        type: "INVALID_PEER",
-        message: "Invalid peer.",
-      });
+      throw new InvalidPeerException();
     }
 
     const peers = this.findAllPeers(start, limit);

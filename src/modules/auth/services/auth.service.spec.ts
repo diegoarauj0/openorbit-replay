@@ -1,5 +1,9 @@
 import { PeerStatusEnum, InterfacePeer } from "../../peers/types/peer.type.js";
 import { PeerService } from "../../peers/services/peer.service.js";
+import { InvalidPeerException } from "../../../shared/exceptions/invalidPeer.exception.js";
+import { InvalidPeerStatusException } from "../../../shared/exceptions/invalidPeerStatus.exception.js";
+import { AlreadyAuthenticatedException } from "../../../shared/exceptions/alreadyAuthenticated.exception.js";
+import { PublicKeyInUseException } from "../../../shared/exceptions/publicKeyInUse.exception.js";
 import { AUTH_CONSTANT } from "../auth.constant.js";
 import { suite } from "../../../shared/suite.js";
 import { AuthService } from "./auth.service.js";
@@ -70,8 +74,8 @@ describe("AuthService", () => {
 
       await expect(authService.authenticate(publicKey, requestId, websocketMock)).rejects.toMatchObject({
         error: {
-          type: "INVALID_PEER",
-          message: "Invalid peer.",
+          type: InvalidPeerException.type,
+          message: InvalidPeerException.message,
         },
       });
     });
@@ -81,8 +85,8 @@ describe("AuthService", () => {
 
       await expect(authService.authenticate(publicKey, requestId, websocketMock)).rejects.toMatchObject({
         error: {
-          type: "ALREADY_AUTHENTICATED",
-          message: "Peer is already authenticated.",
+          type: AlreadyAuthenticatedException.type,
+          message: AlreadyAuthenticatedException.message,
         },
       });
     });
@@ -96,8 +100,8 @@ describe("AuthService", () => {
 
       await expect(authService.authenticate(publicKey, requestId, websocketMock)).rejects.toMatchObject({
         error: {
-          type: "PUBLIC_KEY_IN_USE",
-          message: "Public key is already in use by another peer.",
+          type: PublicKeyInUseException.type,
+          message: PublicKeyInUseException.message,
         },
       });
     });
@@ -162,8 +166,8 @@ describe("AuthService", () => {
 
       await expect(authService.verify(Buffer.from("challenge"), requestId, websocketMock)).rejects.toMatchObject({
         error: {
-          type: "INVALID_PEER",
-          message: "Invalid peer.",
+          type: InvalidPeerException.type,
+          message: InvalidPeerException.message,
         },
       });
     });
@@ -173,8 +177,8 @@ describe("AuthService", () => {
 
       await expect(authService.verify(Buffer.from("challenge"), requestId, websocketMock)).rejects.toMatchObject({
         error: {
-          type: "INVALID_PEER_STATUS",
-          message: "Peer is not authenticating.",
+          type: InvalidPeerStatusException.type,
+          message: InvalidPeerStatusException.message,
         },
       });
     });

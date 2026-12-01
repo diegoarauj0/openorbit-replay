@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { PeerStatusEnum, InterfacePeer } from "../../peers/types/peer.type.js";
-import { PeerService } from "../../peers/services/peer.service.js";
 import { IS_OPTIONAL_AUTH } from "../decorators/isOptionalAuth.decorator.js";
+import { PeerService } from "../../peers/services/peer.service.js";
 import { ExecutionContext } from "@nestjs/common";
 import { AuthGuard } from "./auth.guard.js";
 import { Reflector } from "@nestjs/core";

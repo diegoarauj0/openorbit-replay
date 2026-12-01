@@ -1,6 +1,7 @@
 import { PeerStatusEnum } from "../types/peer.type.js";
 import { PeerService } from "./peer.service.js";
 import { PEER_CONSTANT } from "../peer.constant.js";
+import { InvalidPeerException } from "../../../shared/exceptions/invalidPeer.exception.js";
 import { Logger } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { vi } from "vitest";
@@ -230,8 +231,8 @@ describe("PeerService", () => {
     expect(() => peerService.sendPeerByPublicKey(new Uint8Array([1]), "req-1", asWebSocket(createClient()))).toThrow(
       expect.objectContaining({
         error: {
-          type: "INVALID_PEER",
-          message: "Invalid peer.",
+          type: InvalidPeerException.type,
+          message: InvalidPeerException.message,
         },
       }),
     );
@@ -271,8 +272,8 @@ describe("PeerService", () => {
     expect(() => peerService.sendAllPeers(0, 10, "req-1", asWebSocket(createClient()))).toThrow(
       expect.objectContaining({
         error: {
-          type: "INVALID_PEER",
-          message: "Invalid peer.",
+          type: InvalidPeerException.type,
+          message: InvalidPeerException.message,
         },
       }),
     );

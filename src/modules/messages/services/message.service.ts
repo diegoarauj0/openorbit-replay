@@ -1,10 +1,12 @@
 import { PeerService } from "../../peers/services/peer.service.js";
 import { MESSAGE_CONSTANT } from "../message.constant.js";
 import { SendMessageDto } from "../message.dto.js";
-import { WsException } from "@nestjs/websockets";
 import { Injectable, Logger } from "@nestjs/common";
 import { WebSocket } from "ws";
 import { formatErrorForLog } from "../../../shared/utils/error.util.js";
+import { InvalidPeerException } from "../../../shared/exceptions/invalidPeer.exception.js";
+import { RecipientNotConnectedException } from "../../../shared/exceptions/recipientNotConnected.exception.js";
+import { DeliveryFailedException } from "../../../shared/exceptions/deliveryFailed.exception.js";
 
 @Injectable()
 export class MessageService {
@@ -16,10 +18,7 @@ export class MessageService {
     const sender = this.peerService.findPeerByClient(client);
 
     if (sender === null) {
-      throw new WsException({
-        type: "INVALID_PEER",
-        message: "Invalid peer.",
-      });
+      throw new InvalidPeerException();
     }
 
     const recipient = this.peerService.findAuthenticatedPeerByPublicKey(to);
@@ -27,10 +26,7 @@ export class MessageService {
     if (recipient === null) {
       this.logger.warn(`Message not delivered: recipient not connected (requestId=${requestId})`);
 
-      throw new WsException({
-        type: "RECIPIENT_NOT_CONNECTED",
-        message: "Recipient not connected.",
-      });
+      throw new RecipientNotConnectedException();
     }
 
     try {
@@ -42,10 +38,7 @@ export class MessageService {
     } catch (error) {
       this.logger.error(`Failed to deliver message (requestId=${requestId})`, formatErrorForLog(error));
 
-      throw new WsException({
-        type: "DELIVERY_FAILED",
-        message: "Failed to deliver message.",
-      });
+      throw new DeliveryFailedException();
     }
 
     this.logger.log(`Message delivered (requestId=${requestId}, peerId=${recipient.id})`);

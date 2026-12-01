@@ -1,6 +1,6 @@
 import { Injectable, ValidationPipe } from "@nestjs/common";
-import { WsException } from "@nestjs/websockets";
 import type { ValidationError } from "class-validator";
+import { ValidationException } from "../exceptions/validation.exception.js";
 
 @Injectable()
 export class WsValidationPipe extends ValidationPipe {
@@ -8,14 +8,12 @@ export class WsValidationPipe extends ValidationPipe {
     super({
       transform: true,
       exceptionFactory: (errors: ValidationError[]) =>
-        new WsException({
-          type: "VALIDATION_ERROR",
-          message: "Invalid WebSocket payload.",
-          details: errors.map((error) => ({
+        new ValidationException(
+          errors.map((error) => ({
             property: error.property,
             constraints: Object.values(error.constraints ?? {}),
           })),
-        }),
+        ),
     });
   }
 }

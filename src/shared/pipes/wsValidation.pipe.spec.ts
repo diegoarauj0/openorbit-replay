@@ -1,6 +1,7 @@
 import { WsValidationPipe } from "./wsValidation.pipe.js";
 import { IsNotEmpty, IsString } from "class-validator";
 import { WsException } from "@nestjs/websockets";
+import { ValidationException } from "../exceptions/validation.exception.js";
 
 class TestDto {
   @IsString()
@@ -25,8 +26,8 @@ describe("WsValidationPipe", () => {
         if (!(error instanceof WsException)) return false;
 
         expect(error.getError()).toEqual({
-          type: "VALIDATION_ERROR",
-          message: "Invalid WebSocket payload.",
+          type: ValidationException.type,
+          message: ValidationException.message,
           details: [
             {
               property: "name",

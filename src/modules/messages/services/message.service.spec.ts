@@ -1,5 +1,8 @@
 import { PeerService } from "../../peers/services/peer.service.js";
 import { InterfacePeer } from "../../peers/types/peer.type.js";
+import { InvalidPeerException } from "../../../shared/exceptions/invalidPeer.exception.js";
+import { RecipientNotConnectedException } from "../../../shared/exceptions/recipientNotConnected.exception.js";
+import { DeliveryFailedException } from "../../../shared/exceptions/deliveryFailed.exception.js";
 import { MESSAGE_CONSTANT } from "../message.constant.js";
 import { MessageService } from "./message.service.js";
 import { Logger } from "@nestjs/common";
@@ -50,8 +53,8 @@ describe("MessageService", () => {
     expect(() => messageService.send({ to, content, requestId }, websocketMock)).toThrow(
       expect.objectContaining({
         error: {
-          type: "INVALID_PEER",
-          message: "Invalid peer.",
+          type: InvalidPeerException.type,
+          message: InvalidPeerException.message,
         },
       }),
     );
@@ -69,8 +72,8 @@ describe("MessageService", () => {
     expect(() => messageService.send({ to, content, requestId }, websocketMock)).toThrow(
       expect.objectContaining({
         error: {
-          type: "RECIPIENT_NOT_CONNECTED",
-          message: "Recipient not connected.",
+          type: RecipientNotConnectedException.type,
+          message: RecipientNotConnectedException.message,
         },
       }),
     );
@@ -113,8 +116,8 @@ describe("MessageService", () => {
     expect(() => messageService.send({ to, content, requestId }, websocketMock)).toThrow(
       expect.objectContaining({
         error: {
-          type: "DELIVERY_FAILED",
-          message: "Failed to deliver message.",
+          type: DeliveryFailedException.type,
+          message: DeliveryFailedException.message,
         },
       }),
     );

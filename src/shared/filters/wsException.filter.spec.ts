@@ -1,6 +1,7 @@
 import { WsExceptionFilter } from "./wsException.filter.js";
 import { ArgumentsHost, Logger } from "@nestjs/common";
 import { WsException } from "@nestjs/websockets";
+import { InvalidPeerException } from "../exceptions/invalidPeer.exception.js";
 import { vi } from "vitest";
 import { WebSocket } from "ws";
 
@@ -36,7 +37,7 @@ describe("WsExceptionFilter", () => {
     const client = { readyState: WebSocket.OPEN, send: vi.fn() };
 
     filter.catch(
-      new WsException({ type: "INVALID_PEER", message: "Invalid peer.", details: { id: 1 } }),
+      new InvalidPeerException(),
       createHost(client),
     );
 
@@ -45,9 +46,9 @@ describe("WsExceptionFilter", () => {
         event: "exception",
         data: {
           requestId: "req-1",
-          type: "INVALID_PEER",
-          message: "Invalid peer.",
-          details: { id: 1 },
+          type: InvalidPeerException.type,
+          message: InvalidPeerException.message,
+          details: null,
         },
       }),
     );
