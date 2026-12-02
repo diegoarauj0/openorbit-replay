@@ -2,6 +2,7 @@ import type { ArgumentsHost, WsExceptionFilter as InterfaceWsExceptionFilter } f
 import { resolveRequestId } from "../utils/requestId.util.js";
 import { Catch, Injectable, Logger } from "@nestjs/common";
 import { formatErrorForLog } from "../utils/error.util.js";
+import { ThrottlerException } from "@nestjs/throttler";
 import { WsException } from "@nestjs/websockets";
 import { WebSocket } from "ws";
 
@@ -42,6 +43,15 @@ export class WsExceptionFilter implements InterfaceWsExceptionFilter<unknown> {
   }
 
   private toPayload(exception: unknown, requestId: string): InterfaceExceptionPayload {
+    if (exception instanceof ThrottlerException) {
+      return {
+        requestId,
+        type: "RATE_LIMIT_EXCEEDED",
+        message: "Too many requests. Please try again later.",
+        details: null,
+      };
+    }
+
     if (!(exception instanceof WsException)) {
       return this.toInternalError(exception, requestId);
     }

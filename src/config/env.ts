@@ -6,6 +6,7 @@ const corsOrigins = process.env.CORS_ORIGINS?.trim() || "*";
 
 export const env = {
   port: Number(process.env.PORT ?? 3000),
+  trustProxy: process.env.TRUST_PROXY === "true" || process.env.TRUST_PROXY === "1",
   cors: {
     origins:
       corsOrigins === "*"
