@@ -1,10 +1,11 @@
 import { AppModule, ObserveInstrument } from "./app.module.js";
 import { wsMessageParser } from "./shared/parsers/wsMessage.parser.js";
-import { WsAdapter } from "@nestjs/platform-ws";
+import { WsCorsAdapter } from "./shared/adapters/wsCors.adapter.js";
 import { Logger } from "@nestjs/common";
 import { WsValidationPipe } from "./shared/pipes/wsValidation.pipe.js";
 import { RequestIdPipe } from "./shared/pipes/requestId.pipe.js";
 import { formatErrorForLog } from "./shared/utils/error.util.js";
+import { env } from "./config/env.js";
 import { NestFactory } from "@nestjs/core";
 
 const logger = new Logger("Bootstrap");
@@ -14,10 +15,11 @@ async function bootstrap() {
     instrument: ObserveInstrument,
   });
 
-  app.useWebSocketAdapter(new WsAdapter(app, { messageParser: wsMessageParser }));
+  app.enableCors({ origin: env.cors.origins });
+  app.useWebSocketAdapter(new WsCorsAdapter(app, { messageParser: wsMessageParser }));
   app.useGlobalPipes(new RequestIdPipe(), new WsValidationPipe());
 
-  const port = process.env.PORT ?? 3000;
+  const port = env.port;
 
   await app.listen(port);
 
