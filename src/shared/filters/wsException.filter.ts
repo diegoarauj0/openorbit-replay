@@ -24,7 +24,7 @@ export class WsExceptionFilter implements InterfaceWsExceptionFilter<unknown> {
   private readonly logger = new Logger(WsExceptionFilter.name);
 
   public catch(exception: unknown, host: ArgumentsHost): void {
-    this.logger.verbose(exception)
+    this.logger.verbose(exception);
 
     const wsHost = host.switchToWs();
     const client = wsHost.getClient<WebSocket>();

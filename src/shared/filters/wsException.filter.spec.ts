@@ -41,10 +41,7 @@ describe("WsExceptionFilter", () => {
     const filter = new WsExceptionFilter();
     const client = { readyState: WebSocket.OPEN, send: vi.fn() };
 
-    filter.catch(
-      new InvalidPeerException(),
-      createHost(client),
-    );
+    filter.catch(new InvalidPeerException(), createHost(client));
 
     expect(client.send).toHaveBeenCalledWith(
       JSON.stringify({

@@ -36,13 +36,8 @@ export class PeerGateway implements ws.OnGatewayConnection, ws.OnGatewayDisconne
 
   @isOptionalAuth()
   @ws.SubscribeMessage(PEER_CONSTANT.FIND_ALL_PEERS)
-  public findAllPeers(
-    @ws.MessageBody() payload: FindAllPeersDto,
-    @ws.ConnectedSocket() client: WebSocket,
-  ): void {
-    this.logger.debug(
-      `Listing peers (requestId=${payload.requestId}, start=${payload.start}, limit=${payload.limit})`,
-    );
+  public findAllPeers(@ws.MessageBody() payload: FindAllPeersDto, @ws.ConnectedSocket() client: WebSocket): void {
+    this.logger.debug(`Listing peers (requestId=${payload.requestId}, start=${payload.start}, limit=${payload.limit})`);
     this.peerService.sendAllPeers(payload.start, payload.limit, payload.requestId, client);
   }
 }

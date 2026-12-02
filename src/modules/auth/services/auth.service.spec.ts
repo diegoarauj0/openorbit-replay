@@ -56,7 +56,6 @@ describe("AuthService", () => {
   };
 
   beforeEach(async () => {
-
     vi.restoreAllMocks();
     vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
     vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);

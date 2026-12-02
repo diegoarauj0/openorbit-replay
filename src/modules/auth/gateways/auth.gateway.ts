@@ -14,7 +14,10 @@ export class AuthGateway {
 
   @isOptionalAuth()
   @SubscribeMessage(AUTH_CONSTANT.AUTHENTICATE)
-  public async authenticate(@MessageBody() payload: AuthenticateDto, @ConnectedSocket() client: WebSocket): Promise<void> {
+  public async authenticate(
+    @MessageBody() payload: AuthenticateDto,
+    @ConnectedSocket() client: WebSocket,
+  ): Promise<void> {
     await this.authService.authenticate(payload.publicKey, payload.requestId, client);
   }
 

@@ -87,9 +87,7 @@ export class PeerService {
     for (const id of peerIds) {
       const peer = this.peers.get(id);
 
-      if (peer) {
-        peers.push(peer);
-      }
+      if (peer) peers.push(peer);
     }
 
     return peers;
@@ -145,7 +143,11 @@ export class PeerService {
     this.peers.set(peer.id, peer);
   }
 
-  public findAllPeers(start: number, limit: number): InterfacePeer[] {
+  public findAllPeers(start?: number, limit?: number): InterfacePeer[] {
+    if (start === undefined || limit === undefined) {
+      return [];
+    }
+
     if (!Number.isInteger(start) || !Number.isInteger(limit) || start < 0 || limit <= 0) {
       return [];
     }
@@ -182,7 +184,12 @@ export class PeerService {
     });
   }
 
-  public sendAllPeers(start: number, limit: number, requestId: string, client: WebSocket): void {
+  public sendAllPeers(
+    start: number | undefined,
+    limit: number | undefined,
+    requestId: string,
+    client: WebSocket,
+  ): void {
     const peer = this.findPeerByClient(client);
 
     if (peer === null) {

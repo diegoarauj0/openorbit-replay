@@ -109,9 +109,7 @@ describe("AuthGuard", () => {
   });
 
   it("Deve permitir acesso quando o peer está autenticado", () => {
-    peerServiceMock.findPeerByClient.mockReturnValue(
-      createPeer({ status: PeerStatusEnum.AUTHENTICATED }),
-    );
+    peerServiceMock.findPeerByClient.mockReturnValue(createPeer({ status: PeerStatusEnum.AUTHENTICATED }));
 
     const context = createExecutionContext(function authenticate() {}, class AuthGateway {});
 
@@ -138,9 +136,7 @@ describe("AuthGuard", () => {
   );
 
   it("Deve consultar o peer utilizando o WebSocket client do contexto", () => {
-    peerServiceMock.findPeerByClient.mockReturnValue(
-      createPeer({ status: PeerStatusEnum.AUTHENTICATED }),
-    );
+    peerServiceMock.findPeerByClient.mockReturnValue(createPeer({ status: PeerStatusEnum.AUTHENTICATED }));
 
     const context = createExecutionContext(function authenticate() {}, class AuthGateway {});
     const client = context.switchToWs().getClient<WebSocket>();

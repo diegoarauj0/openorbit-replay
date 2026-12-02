@@ -1,5 +1,5 @@
 import { registerDecorator, ValidationOptions, ValidationArguments } from "class-validator";
-import { isByteLike } from "../../utils/bytes.util.js";
+import { isByteLike, toUint8Array } from "../../utils/bytes.util.js";
 
 export function IsBuffer(options?: ValidationOptions): PropertyDecorator {
   return (target, propertyKey) => {
@@ -10,7 +10,7 @@ export function IsBuffer(options?: ValidationOptions): PropertyDecorator {
       options,
       validator: {
         validate(value: unknown): boolean {
-          return isByteLike(value);
+          return isByteLike(value) && toUint8Array(value).length > 0;
         },
 
         defaultMessage(args: ValidationArguments): string {

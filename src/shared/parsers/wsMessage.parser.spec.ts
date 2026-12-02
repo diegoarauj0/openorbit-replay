@@ -24,7 +24,7 @@ describe("wsMessageParser", () => {
 
     expect(wsMessageParser(Buffer.from(payload))).toEqual({ event: "ping", data: 1 });
     expect(wsMessageParser(new Uint8Array(Buffer.from(payload)).buffer)).toEqual({ event: "ping", data: 1 });
-    expect(wsMessageParser([Buffer.from("{\"event\":\"ping\""), Buffer.from(",\"data\":1}")])).toEqual({
+    expect(wsMessageParser([Buffer.from('{"event":"ping"'), Buffer.from(',"data":1}')])).toEqual({
       event: "ping",
       data: 1,
     });

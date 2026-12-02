@@ -1,6 +1,6 @@
 import { HexToBuffer } from "../../shared/decorators/transforms/hexToBuffer.decorator.js";
 import { IsBuffer } from "../../shared/decorators/validators/isBuffer.decorator.js";
-import { IsNotEmpty, IsString } from "class-validator";
+import { IsInt, IsNotEmpty, IsOptional, IsString, Min } from "class-validator";
 
 export class FindPeerByPublicKeyDto {
   @IsString()
@@ -18,6 +18,13 @@ export class FindAllPeersDto {
   @IsNotEmpty()
   public requestId: string;
 
-  public start: number;
-  public limit: number;
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  public start: number = 0;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  public limit: number = 10;
 }
