@@ -1,126 +1,299 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# openorbit-reply
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+<div align="center">
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+![GitHub repo size](https://img.shields.io/github/repo-size/diegoarauj0/openorbit-reply?style=for-the-badge)
+![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
+![NestJS](https://img.shields.io/badge/Nest.js-%23E0234E.svg?style=for-the-badge&logo=nestjs&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-43853D?style=for-the-badge&logo=node.js&logoColor=white)
 
-## Description
+</div>
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+**OpenOrbit Reply** é um servidor de retransmissão de mensagens baseado em WebSocket, desenvolvido para integrar a infraestrutura de comunicação do OpenOrbit.
 
-## Project setup
+Sua responsabilidade é gerenciar conexões, autenticar peers por meio de criptografia de chave pública e encaminhar mensagens entre clientes autenticados.
 
-```bash
-$ npm install
+O servidor utiliza chaves públicas X25519 como identificadores dos peers e HPKE para implementar um mecanismo de autenticação *challenge–response*, permitindo verificar a posse de uma chave privada sem transmiti-la ao servidor.
+
+O conteúdo das mensagens é tratado como dados opacos: o servidor não interpreta, criptografa ou armazena seu conteúdo. A proteção das mensagens é responsabilidade dos clientes.
+
+## Funcionalidades
+
+- **Gerenciamento de conexões:** registro, identificação e remoção de peers conectados.
+- **Autenticação criptográfica:** verificação de posse de chaves privadas por meio de HPKE.
+- **Identidade por chave pública:** utilização de chaves públicas X25519 para identificar e localizar peers.
+- **Descoberta de peers:** consulta de conexões autenticadas e listagem paginada de peers.
+- **Retransmissão de mensagens:** encaminhamento de mensagens entre peers autenticados.
+- **Comunicação WebSocket:** protocolo baseado em eventos com respostas correlacionadas por `requestId`.
+- **Validação de payloads:** validação e transformação de dados recebidos.
+- **Tratamento padronizado de erros:** respostas de exceção com códigos e informações estruturadas.
+- **Observabilidade:** integração com NestJS Observe para coleta de logs, métricas e traces.
+
+## Arquitetura
+
+O OpenOrbit Reply funciona como um intermediário de comunicação entre clientes independentes.
+
+Cada conexão WebSocket representa um peer. Após estabelecer uma conexão, o cliente pode realizar a autenticação utilizando sua chave pública. Uma vez autenticado, pode descobrir outros peers e enviar mensagens destinadas a eles.
+
+```text
+                 OpenOrbit Reply
+                WebSocket Server
+                       |
+          +------------+------------+
+          |            |            |
+       Peer A        Peer B       Peer C
+          |            |            |
+          +------------+------------+
+                 Message Relay
 ```
 
-## Compile and run the project
+O servidor não participa da criação das identidades criptográficas nem mantém as chaves privadas dos clientes. Sua responsabilidade é verificar a autenticação e realizar o encaminhamento das mensagens.
+
+### Fluxo de comunicação
+
+1. **Conexão:** o cliente estabelece uma conexão WebSocket e recebe uma identificação interna.
+2. **Autenticação:** o cliente apresenta sua chave pública e responde a um desafio criptográfico.
+3. **Descoberta:** o cliente pode consultar a existência de outros peers autenticados ou listar conexões disponíveis.
+4. **Comunicação:** o cliente envia uma mensagem identificando o destinatário por sua chave pública.
+5. **Retransmissão:** o servidor encaminha o conteúdo ao destinatário e confirma a operação ao remetente.
+
+### Organização dos módulos
+
+A aplicação utiliza uma arquitetura modular baseada no NestJS.
+
+| Módulo | Responsabilidade |
+| --- | --- |
+| `PeersModule` | Gerenciamento de conexões, estado dos peers e descoberta. |
+| `AuthModule` | Autenticação, gerenciamento de desafios e proteção dos eventos. |
+| `MessagesModule` | Recebimento, encaminhamento e confirmação de mensagens. |
+| `ObserveModule` | Integração com o sistema de observabilidade. |
+
+O estado das conexões é administrado pelo `PeerService`, que mantém os registros e índices necessários para localizar peers por conexão ou chave pública.
+
+## Tecnologias
+
+| Tecnologia | Utilização |
+| --- | --- |
+| [TypeScript](https://www.typescriptlang.org/) | Linguagem de desenvolvimento. |
+| [NestJS 12](https://nestjs.com/) | Framework e organização da aplicação. |
+| [WebSocket (`ws`)](https://github.com/websockets/ws) | Comunicação em tempo real. |
+| [@hpke/core](https://github.com/dajiaji/hpke-js) | Implementação de HPKE. |
+| [@hpke/dhkem-x25519](https://github.com/dajiaji/hpke-js) | Mecanismo de encapsulamento de chaves X25519. |
+| [class-validator](https://github.com/typestack/class-validator) | Validação dos payloads. |
+| [class-transformer](https://github.com/typestack/class-transformer) | Transformação dos dados recebidos. |
+| [Vitest](https://vitest.dev/) | Testes unitários e de integração E2E. |
+| [oxlint](https://oxc.rs/docs/guide/usage/linter.html) | Análise estática do código. |
+| [Prettier](https://prettier.io/) | Formatação do código. |
+| [NestJS Observe](https://observe.nestjs.com/) | Observabilidade da aplicação. |
+
+### Configuração criptográfica
+
+A autenticação utiliza a seguinte configuração HPKE:
+
+| Componente | Algoritmo |
+| --- | --- |
+| KEM | DHKEM-X25519-HKDF-SHA256 |
+| KDF | HKDF-SHA256 |
+| AEAD | AES-128-GCM |
+
+## Instalação
+
+### Pré-requisitos
+
+- Node.js 20.19+ ou 22+.
+- npm.
+
+### Clonando o repositório
 
 ```bash
-# development
-$ npm run start
+git clone https://github.com/diegoarauj0/openorbit-reply.git
 
-# watch mode
-$ npm run start:dev
+cd openorbit-reply
 
-# production mode
-$ npm run start:prod
+npm install
 ```
 
-## Run tests
+### Variáveis de ambiente
+
+O servidor possui três variáveis de ambiente, todas opcionais.
+
+| Variável | Padrão | Descrição |
+| --- | --- | --- |
+| `PORT` | `3000` | Porta utilizada pelo servidor. |
+| `OBSERVE_APP_KEY` | `YOUR_APP_KEY` | Chave de autenticação do NestJS Observe. |
+| `OBSERVE_APP_SECRET` | `YOUR_APP_SECRET` | Segredo de autenticação do NestJS Observe. |
+
+Para utilizar a observabilidade em produção, configure as credenciais correspondentes.
+
+## Executando
+
+### Desenvolvimento
 
 ```bash
-# unit tests
-$ npm run test
+# Inicialização com watch mode
+npm run start:dev
 
-# e2e tests
-$ npm run test:e2e
+# Inicialização sem watch mode
+npm start
 
-# test coverage
-$ npm run test:cov
+# Inicialização em modo de depuração
+npm run start:debug
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+### Produção
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+# Compilação
+npm run build
+
+# Inicialização
+npm run start:prod
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+Após iniciar a aplicação, o servidor WebSocket estará disponível em:
 
-## Observability
+```text
+ws://localhost:3000
+```
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+A porta pode ser alterada por meio da variável `PORT`.
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
+## Protocolo WebSocket
 
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
+A comunicação utiliza mensagens JSON com um envelope padronizado:
 
-This project is already instrumented. To connect it, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+```json
+{
+  "event": "reply.message.send",
+  "data": {
+    "requestId": "request-uuid",
+    "to": "public-key-hex",
+    "content": "message-content-hex"
+  }
+}
+```
+
+O campo `event` identifica a operação, enquanto `data` contém os parâmetros correspondentes.
+
+As respostas seguem o mesmo formato, utilizando eventos com o prefixo `push`. O campo `requestId` permite correlacionar solicitações e respostas.
+
+### Eventos disponíveis
+
+#### Autenticação
+
+| Evento | Direção | Descrição |
+| --- | --- | --- |
+| `reply.auth.authenticate` | Cliente → Servidor | Inicia a autenticação apresentando a chave pública. |
+| `reply.auth.verify` | Cliente → Servidor | Envia a resposta ao desafio criptográfico. |
+| `reply.auth.logout` | Cliente → Servidor | Encerra a autenticação do peer. |
+
+As respostas utilizam os eventos `push.auth.authenticate` e `push.auth.verify`.
+
+#### Descoberta de peers
+
+| Evento | Direção | Descrição |
+| --- | --- | --- |
+| `reply.peer.find_peer_by_public_key` | Cliente → Servidor | Consulta se existe um peer autenticado com determinada chave pública. |
+| `reply.peer.find_all_peers` | Cliente → Servidor | Lista os peers conectados com suporte a paginação. |
+
+As respostas utilizam os respectivos eventos `push.peer.find_peer_by_public_key` e `push.peer.find_all_peers`.
+
+#### Mensagens
+
+| Evento | Direção | Descrição |
+| --- | --- | --- |
+| `reply.message.send` | Cliente → Servidor | Envia uma mensagem para outro peer autenticado. |
+| `push.message.send.receive` | Servidor → Cliente | Entrega uma mensagem recebida. |
+| `push.message.send.delivered` | Servidor → Cliente | Confirma que o servidor encaminhou a mensagem ao destinatário. |
+
+### Autenticação
+
+O processo de autenticação utiliza um mecanismo *challenge–response* baseado em HPKE.
+
+1. O cliente envia sua chave pública X25519.
+2. O servidor gera um desafio aleatório de 32 bytes.
+3. O desafio é criptografado utilizando a chave pública apresentada pelo cliente.
+4. O cliente descriptografa o desafio utilizando sua chave privada.
+5. O cliente envia o desafio descriptografado ao servidor.
+6. O servidor compara a resposta com o desafio original e autentica o peer caso sejam correspondentes.
+
+A chave privada nunca é transmitida ao servidor.
+
+### Retransmissão de mensagens
+
+A entrega de mensagens utiliza a chave pública do destinatário como identificador.
+
+O servidor verifica se o remetente está autenticado, localiza o destinatário e encaminha o conteúdo recebido sem modificações.
+
+O campo `content` é representado em hexadecimal e tratado como bytes opacos.
+
+**Importante:** a confirmação `push.message.send.delivered` indica que o servidor conseguiu executar o envio ao socket do destinatário. Ela não garante que o cliente recebeu ou processou a mensagem.
+
+### Tratamento de erros
+
+Erros são comunicados por meio do evento `exception`, seguindo uma estrutura padronizada:
+
+```json
+{
+  "event": "exception",
+  "data": {
+    "requestId": "request-uuid",
+    "type": "VALIDATION_ERROR",
+    "message": "Invalid WebSocket payload",
+    "details": null
+  }
+}
+```
+
+Principais códigos de erro:
+
+| Código | Descrição |
+| --- | --- |
+| `VALIDATION_ERROR` | Payload inválido. |
+| `INVALID_PEER` | Peer inexistente. |
+| `INVALID_PEER_STATUS` | Estado incompatível com a operação. |
+| `ALREADY_AUTHENTICATED` | Peer já autenticado. |
+| `PUBLIC_KEY_IN_USE` | Chave pública já utilizada por outro peer autenticado. |
+| `RECIPIENT_NOT_CONNECTED` | Destinatário não está disponível. |
+| `DELIVERY_FAILED` | Falha ao encaminhar a mensagem. |
+| `INTERNAL_ERROR` | Erro interno do servidor. |
+
+## Testes
+
+O projeto utiliza Vitest para testes unitários e E2E.
 
 ```bash
-$ npx @nestjs/observe link
+# Testes unitários
+npm test
+
+# Testes em watch mode
+npm run test:watch
+
+# Testes E2E
+npm run test:e2e
+
+# Cobertura de testes
+npm run test:cov
 ```
 
-It writes the app key and secret into `.env` and makes every `nest start` script (`start`, `start:dev`, `start:debug`) load it. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
+Os testes E2E inicializam a aplicação NestJS com o adaptador WebSocket e realizam operações utilizando conexões reais de clientes WebSocket.
 
-Or do it by hand: create an application and an API key at [observe.nestjs.com](https://observe.nestjs.com), and set the pair as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment the app runs in.
+A autenticação criptográfica também é executada durante os testes, utilizando a implementação HPKE.
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+## Observabilidade
 
-## Resources
+O projeto utiliza [NestJS Observe](https://observe.nestjs.com/) para instrumentação e monitoramento da aplicação.
 
-Check out a few resources that may come in handy when working with NestJS:
+A integração permite coletar:
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+- Logs.
+- Métricas.
+- Traces.
+- Erros.
 
-## Support
+As credenciais são configuradas por meio de `OBSERVE_APP_KEY` e `OBSERVE_APP_SECRET`.
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+## Licença
 
-## Stay in touch
+Consulte o arquivo [LICENSE](./LICENSE).
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
