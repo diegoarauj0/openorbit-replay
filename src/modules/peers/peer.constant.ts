@@ -4,3 +4,9 @@ export const PEER_CONSTANT = {
   FIND_ALL_PEERS_RESPONSE: "push.peer.find_all_peers",
   FIND_ALL_PEERS: "reply.peer.find_all_peers",
 };
+
+export const PEER_EVENT = {
+  REMOVED: "peer.removed",
+} as const;
+
+export type PeerEvent = (typeof PEER_EVENT)[keyof typeof PEER_EVENT];

@@ -1,20 +1,54 @@
 import { InvalidPeerException } from "../../../shared/exceptions/invalidPeer.exception.js";
+import { formatErrorForLog } from "../../../shared/utils/error.util.js";
 import { bytesToHexDeep, toHex } from "../../../shared/utils/bytes.util.js";
 import { resolveRequestId } from "../../../shared/utils/requestId.util.js";
+import { PEER_EVENT, PEER_CONSTANT, PeerEvent } from "../peer.constant.js";
 import { PeerStatusEnum, InterfacePeer } from "../types/peer.type.js";
-import { PEER_CONSTANT } from "../peer.constant.js";
 import { Injectable, Logger } from "@nestjs/common";
 import { WebSocket } from "ws";
+
+type PeerEventListener = (peer: InterfacePeer) => void;
 
 @Injectable()
 export class PeerService {
   private readonly logger = new Logger(PeerService.name);
 
+  private readonly eventListeners: Map<PeerEvent, Set<PeerEventListener>> = new Map();
   private readonly peersByPublicKey: Map<string, Set<string>> = new Map();
   private readonly publicKeyByPeerId: Map<string, string> = new Map();
   private readonly peerIdByClient: Map<WebSocket, string> = new Map();
   private readonly peers: Map<string, InterfacePeer> = new Map();
   private readonly peerIds: string[] = [];
+
+  public onEvent(event: PeerEvent, listener: PeerEventListener): () => void {
+    const listeners = this.eventListeners.get(event) ?? new Set<PeerEventListener>();
+
+    listeners.add(listener);
+
+    this.eventListeners.set(event, listeners);
+
+    return () => {
+      listeners.delete(listener);
+
+      if (listeners.size === 0) {
+        this.eventListeners.delete(event);
+      }
+    };
+  }
+
+  private emitEvent(event: PeerEvent, peer: InterfacePeer): void {
+    const listeners = this.eventListeners.get(event);
+
+    if (!listeners) return;
+
+    for (const listener of listeners) {
+      try {
+        listener(peer);
+      } catch (error) {
+        this.logger.error(`Peer event listener failed (event=${event}, peerId=${peer.id})`, formatErrorForLog(error));
+      }
+    }
+  }
 
   public addPeer(client: WebSocket): void {
     const peerId = crypto.randomUUID();
@@ -64,6 +98,8 @@ export class PeerService {
     }
 
     this.logger.debug(`Peer removed (peerId=${id})`);
+
+    this.emitEvent(PEER_EVENT.REMOVED, peer);
   }
 
   public removePeerByClient(client: WebSocket): void {

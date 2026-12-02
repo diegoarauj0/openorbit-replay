@@ -1,4 +1,5 @@
 import { PeerStatusEnum, InterfacePeer } from "../../peers/types/peer.type.js";
+import { PEER_EVENT } from "../../peers/peer.constant.js";
 import { PeerService } from "../../peers/services/peer.service.js";
 import { InvalidPeerException } from "../../../shared/exceptions/invalidPeer.exception.js";
 import { InvalidPeerStatusException } from "../../../shared/exceptions/invalidPeerStatus.exception.js";
@@ -16,6 +17,7 @@ describe("AuthService", () => {
   const peerServiceMock = {
     findPeerByClient: vi.fn<PeerService["findPeerByClient"]>(),
     findAuthenticatedPeerByPublicKey: vi.fn<PeerService["findAuthenticatedPeerByPublicKey"]>(),
+    onEvent: vi.fn<PeerService["onEvent"]>(),
     save: vi.fn<PeerService["save"]>(),
     send: vi.fn<PeerService["send"]>(),
   };
@@ -26,6 +28,7 @@ describe("AuthService", () => {
   const requestId = "request-123";
 
   let authService: AuthService;
+  let peerRemovedListener: ((peer: InterfacePeer) => void) | undefined;
 
   const createPeer = (overrides: Partial<InterfacePeer> = {}): InterfacePeer => ({
     connectedAt: new Date(),
@@ -63,6 +66,16 @@ describe("AuthService", () => {
     vi.spyOn(Logger.prototype, "debug").mockImplementation(() => undefined);
     vi.spyOn(Logger.prototype, "verbose").mockImplementation(() => undefined);
     Logger.overrideLogger(false);
+
+    peerRemovedListener = undefined;
+
+    peerServiceMock.onEvent.mockImplementation((event, listener) => {
+      if (event === PEER_EVENT.REMOVED) {
+        peerRemovedListener = listener;
+      }
+
+      return () => undefined;
+    });
 
     const module = await Test.createTestingModule({
       providers: [AuthService, { useValue: peerServiceMock, provide: PeerService }],
@@ -337,6 +350,23 @@ describe("AuthService", () => {
       expect(peerServiceMock.send).toHaveBeenLastCalledWith(peer, AUTH_CONSTANT.VERIFY_CONFIRMATION, {
         accepted: false,
         requestId: "request-456",
+      });
+    });
+  });
+
+  describe("remoção do peer", () => {
+    it("deve remover o desafio pendente quando o peer for removido", async () => {
+      const { peer, challenge } = await authenticatePeer();
+
+      expect(peerRemovedListener).toBeDefined();
+
+      peerRemovedListener!(peer);
+
+      await authService.verify(challenge, requestId, websocketMock);
+
+      expect(peerServiceMock.send).toHaveBeenLastCalledWith(peer, AUTH_CONSTANT.VERIFY_CONFIRMATION, {
+        accepted: false,
+        requestId,
       });
     });
   });

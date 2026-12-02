@@ -3,6 +3,7 @@ import { InvalidPeerStatusException } from "../../../shared/exceptions/invalidPe
 import { PublicKeyInUseException } from "../../../shared/exceptions/publicKeyInUse.exception.js";
 import { InvalidPeerException } from "../../../shared/exceptions/invalidPeer.exception.js";
 import { PeerService } from "../../peers/services/peer.service.js";
+import { PEER_EVENT } from "../../peers/peer.constant.js";
 import { PeerStatusEnum } from "../../peers/types/peer.type.js";
 import { AUTH_CONSTANT } from "../auth.constant.js";
 import { Injectable, Logger } from "@nestjs/common";
@@ -16,7 +17,9 @@ export class AuthService {
 
   private readonly challenges = new Map<string, Buffer<ArrayBuffer>>();
 
-  constructor(private readonly peerService: PeerService) {}
+  constructor(private readonly peerService: PeerService) {
+    this.peerService.onEvent(PEER_EVENT.REMOVED, (peer) => this.challenges.delete(peer.id));
+  }
 
   public async verify(decrypted: Uint8Array, requestId: string, client: WebSocket): Promise<void> {
     const peer = this.peerService.findPeerByClient(client);

@@ -1,6 +1,6 @@
 import { PeerStatusEnum } from "../types/peer.type.js";
 import { PeerService } from "./peer.service.js";
-import { PEER_CONSTANT } from "../peer.constant.js";
+import { PEER_CONSTANT, PEER_EVENT } from "../peer.constant.js";
 import { InvalidPeerException } from "../../../shared/exceptions/invalidPeer.exception.js";
 import { Logger } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
@@ -63,6 +63,53 @@ describe("PeerService", () => {
     peerService.removePeerByClient(asWebSocket(client));
 
     expect(peerService.findPeerByClient(asWebSocket(client))).toBeNull();
+  });
+
+  it("deve notificar listeners quando um peer for removido", () => {
+    const client = createClient();
+    const listener = vi.fn();
+
+    vi.spyOn(crypto, "randomUUID").mockReturnValue("peer-1" as unknown as PeerId);
+
+    peerService.addPeer(asWebSocket(client));
+    peerService.onEvent(PEER_EVENT.REMOVED, listener);
+    peerService.removePeerByClient(asWebSocket(client));
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith(expect.objectContaining({ id: "peer-1" }));
+  });
+
+  it("deve permitir cancelar a inscrição de um listener", () => {
+    const client = createClient();
+    const listener = vi.fn();
+
+    vi.spyOn(crypto, "randomUUID").mockReturnValue("peer-1" as unknown as PeerId);
+
+    peerService.addPeer(asWebSocket(client));
+
+    const unsubscribe = peerService.onEvent(PEER_EVENT.REMOVED, listener);
+
+    unsubscribe();
+    peerService.removePeerByClient(asWebSocket(client));
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it("deve continuar removendo o peer quando um listener lançar erro", () => {
+    const client = createClient();
+    const listener = vi.fn();
+
+    vi.spyOn(crypto, "randomUUID").mockReturnValue("peer-1" as unknown as PeerId);
+
+    peerService.addPeer(asWebSocket(client));
+    peerService.onEvent(PEER_EVENT.REMOVED, () => {
+      throw new Error("listener error");
+    });
+    peerService.onEvent(PEER_EVENT.REMOVED, listener);
+
+    expect(() => peerService.removePeerByClient(asWebSocket(client))).not.toThrow();
+    expect(peerService.findPeerByClient(asWebSocket(client))).toBeNull();
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 
   it("deve ignorar remoção de client desconhecido", () => {
