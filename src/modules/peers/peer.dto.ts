@@ -3,8 +3,8 @@ import { IsBuffer } from "../../shared/decorators/validators/isBuffer.decorator.
 import { IsInt, IsNotEmpty, IsOptional, IsString, Min } from "class-validator";
 
 export class FindPeerByPublicKeyDto {
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   public requestId: string;
 
   @HexToBuffer()
@@ -14,8 +14,8 @@ export class FindPeerByPublicKeyDto {
 }
 
 export class FindAllPeersDto {
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   public requestId: string;
 
   @IsOptional()

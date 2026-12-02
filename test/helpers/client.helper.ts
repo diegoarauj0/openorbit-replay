@@ -18,6 +18,23 @@ export function receiveMessage(client: WebSocket, requestId: string): Promise<un
   });
 }
 
+export function receiveAnyMessage<Response>(client: WebSocket): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const onMessage = (event: MessageEvent) => {
+      clearTimeout(timeout);
+      client.removeEventListener("message", onMessage);
+      resolve(JSON.parse(event.data.toString()));
+    };
+
+    const timeout = setTimeout(() => {
+      client.removeEventListener("message", onMessage);
+      reject(new Error("WebSocket response timeout."));
+    }, 3000);
+
+    client.addEventListener("message", onMessage);
+  });
+}
+
 export async function request<Response>(client: WebSocket, event: string, data: unknown): Promise<Response> {
   const requestId = (data as any).requestId !== undefined ? (data as any).requestId : crypto.randomUUID();
   const response = receiveMessage(client, requestId);
@@ -25,6 +42,18 @@ export async function request<Response>(client: WebSocket, event: string, data: 
   client.send(JSON.stringify({ event, data: { ...(data as any), requestId } }));
 
   return response as Response;
+}
+
+export async function requestWithoutRequestId<Response>(
+  client: WebSocket,
+  event: string,
+  data: Record<string, unknown>,
+): Promise<Response> {
+  const response = receiveAnyMessage<Response>(client);
+
+  client.send(JSON.stringify({ event, data }));
+
+  return response;
 }
 
 export async function waitForConnection(client: WebSocket): Promise<void> {

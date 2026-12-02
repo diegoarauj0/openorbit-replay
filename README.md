@@ -22,7 +22,7 @@ O conteúdo das mensagens é tratado como dados opacos: o servidor não interpre
 - **Gerenciamento de conexões:** registro, identificação e remoção de peers conectados.
 - **Autenticação criptográfica:** verificação de posse de chaves privadas por meio de HPKE.
 - **Identidade por chave pública:** utilização de chaves públicas X25519 para identificar e localizar peers.
-- **Descoberta de peers:** consulta de conexões autenticadas e listagem paginada de peers.
+- **Descoberta de peers:** consulta e listagem paginada de peers, disponíveis apenas para conexões autenticadas.
 - **Retransmissão de mensagens:** encaminhamento de mensagens entre peers autenticados.
 - **Comunicação WebSocket:** protocolo baseado em eventos com respostas correlacionadas por `requestId`.
 - **Validação de payloads:** validação e transformação de dados recebidos.
@@ -175,9 +175,11 @@ A comunicação utiliza mensagens JSON com um envelope padronizado:
 
 O campo `event` identifica a operação, enquanto `data` contém os parâmetros correspondentes.
 
-As respostas seguem o mesmo formato, utilizando eventos com o prefixo `push`. O campo `requestId` permite correlacionar solicitações e respostas.
+O campo `requestId` é opcional. Quando não informado, o servidor gera um UUID e o utiliza na resposta, permitindo correlacionar solicitações e respostas. As respostas seguem o mesmo formato, utilizando eventos com o prefixo `push`.
 
 ### Eventos disponíveis
+
+Os eventos de autenticação são públicos. Os demais eventos exigem que o peer esteja autenticado; caso contrário, o servidor responde com o evento `exception` e tipo `WS_EXCEPTION`.
 
 #### Autenticação
 
@@ -198,6 +200,8 @@ As respostas utilizam os eventos `push.auth.authenticate` e `push.auth.verify`.
 
 As respostas utilizam os respectivos eventos `push.peer.find_peer_by_public_key` e `push.peer.find_all_peers`.
 
+Esses eventos exigem autenticação prévia do peer.
+
 #### Mensagens
 
 | Evento | Direção | Descrição |
@@ -205,6 +209,8 @@ As respostas utilizam os respectivos eventos `push.peer.find_peer_by_public_key`
 | `reply.message.send` | Cliente → Servidor | Envia uma mensagem para outro peer autenticado. |
 | `push.message.send.receive` | Servidor → Cliente | Entrega uma mensagem recebida. |
 | `push.message.send.delivered` | Servidor → Cliente | Confirma que o servidor encaminhou a mensagem ao destinatário. |
+
+Esses eventos exigem autenticação prévia do peer.
 
 ### Autenticação
 
@@ -218,6 +224,8 @@ O processo de autenticação utiliza um mecanismo *challenge–response* baseado
 6. O servidor compara a resposta com o desafio original e autentica o peer caso sejam correspondentes.
 
 A chave privada nunca é transmitida ao servidor.
+
+Após a autenticação, o peer pode acessar os eventos de descoberta e de mensagens. Os eventos de autenticação permanecem disponíveis sem autenticação para permitir o início do fluxo.
 
 ### Retransmissão de mensagens
 
@@ -250,6 +258,7 @@ Principais códigos de erro:
 | Código | Descrição |
 | --- | --- |
 | `VALIDATION_ERROR` | Payload inválido. |
+| `WS_EXCEPTION` | Evento rejeitado por falta de autenticação ou permissão. |
 | `INVALID_PEER` | Peer inexistente. |
 | `INVALID_PEER_STATUS` | Estado incompatível com a operação. |
 | `ALREADY_AUTHENTICATED` | Peer já autenticado. |

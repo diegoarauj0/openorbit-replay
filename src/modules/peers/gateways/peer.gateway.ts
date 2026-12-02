@@ -1,5 +1,4 @@
 import { FindAllPeersDto, FindPeerByPublicKeyDto } from "../peer.dto.js";
-import { isOptionalAuth } from "../../auth/decorators/isOptionalAuth.decorator.js";
 import { WsExceptionFilter } from "../../../shared/filters/wsException.filter.js";
 import { PeerService } from "../services/peer.service.js";
 import { PEER_CONSTANT } from "../peer.constant.js";
@@ -24,7 +23,6 @@ export class PeerGateway implements ws.OnGatewayConnection, ws.OnGatewayDisconne
     this.logger.log("WebSocket client disconnected");
   }
 
-  @isOptionalAuth()
   @ws.SubscribeMessage(PEER_CONSTANT.FIND_PEER_BY_PUBLIC_KEY)
   public findPeerByPublicKey(
     @ws.MessageBody() payload: FindPeerByPublicKeyDto,
@@ -34,7 +32,6 @@ export class PeerGateway implements ws.OnGatewayConnection, ws.OnGatewayDisconne
     this.peerService.sendPeerByPublicKey(payload.publicKey, payload.requestId, client);
   }
 
-  @isOptionalAuth()
   @ws.SubscribeMessage(PEER_CONSTANT.FIND_ALL_PEERS)
   public findAllPeers(@ws.MessageBody() payload: FindAllPeersDto, @ws.ConnectedSocket() client: WebSocket): void {
     this.logger.debug(`Listing peers (requestId=${payload.requestId}, start=${payload.start}, limit=${payload.limit})`);

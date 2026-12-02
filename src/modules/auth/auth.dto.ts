@@ -1,11 +1,11 @@
 import { IsByteLength } from "../../shared/decorators/validators/isByteLength.decorator.js";
 import { HexToBuffer } from "../../shared/decorators/transforms/hexToBuffer.decorator.js";
 import { IsBuffer } from "../../shared/decorators/validators/isBuffer.decorator.js";
-import { IsNotEmpty, IsString } from "class-validator";
+import { IsNotEmpty, IsOptional, IsString } from "class-validator";
 
 export class AuthenticateDto {
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   public requestId: string;
 
   @HexToBuffer()
@@ -16,8 +16,8 @@ export class AuthenticateDto {
 }
 
 export class VerifyDto {
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   public requestId: string;
 
   @HexToBuffer()
