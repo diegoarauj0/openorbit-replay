@@ -270,6 +270,8 @@ describe("PeerService", () => {
         requestId: "req-1",
         publicKey: Buffer.from(publicKey).toString("hex"),
         exist: true,
+        id: "peer-target",
+        connectedAt: targetPeer.connectedAt.toISOString(),
       },
     });
   });

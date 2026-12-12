@@ -211,12 +211,14 @@ export class PeerService {
       throw new InvalidPeerException();
     }
 
-    const exist = this.findAuthenticatedPeerByPublicKey(publicKey) !== null;
+    const authenticatedPeer = this.findAuthenticatedPeerByPublicKey(publicKey);
 
     this.send(peer, PEER_CONSTANT.FIND_PEER_BY_PUBLIC_KEY_RESPONSE, {
       requestId,
       publicKey,
-      exist,
+      exist: authenticatedPeer !== null,
+      id: authenticatedPeer?.id ?? null,
+      connectedAt: authenticatedPeer?.connectedAt ?? null,
     });
   }
 

@@ -17,6 +17,8 @@ interface InterfaceFindPeerByPublicKeyResponse {
     requestId: string;
     publicKey: string;
     exist: boolean;
+    id: string | null;
+    connectedAt: string | null;
   };
 }
 
@@ -102,6 +104,8 @@ describe("PeerGateway (e2e)", () => {
           requestId,
           publicKey,
           exist: true,
+          id: expect.any(String),
+          connectedAt: expect.any(String),
         },
       });
     });
@@ -123,6 +127,8 @@ describe("PeerGateway (e2e)", () => {
           requestId,
           publicKey: fakePublicKeyInHex,
           exist: false,
+          id: null,
+          connectedAt: null,
         },
       });
     });
