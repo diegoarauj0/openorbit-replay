@@ -68,7 +68,7 @@ describe("MessageGateway (e2e)", () => {
       });
 
       expect(delivered).toMatchObject({
-        event: MESSAGE_CONSTANT.SEND_DELIVERED,
+        event: MESSAGE_CONSTANT.DELIVERED,
         data: {
           requestId,
           to: recipient.publicKey,
@@ -76,7 +76,7 @@ describe("MessageGateway (e2e)", () => {
       });
 
       expect(await received).toMatchObject({
-        event: MESSAGE_CONSTANT.SEND_RECEIVE,
+        event: MESSAGE_CONSTANT.RECEIVED,
         data: {
           requestId,
           from: sender.publicKey,
@@ -97,7 +97,7 @@ describe("MessageGateway (e2e)", () => {
       });
 
       expect(err).toMatchObject({
-        event: "exception",
+        event: "push.exception",
         data: {
           requestId: requestId,
           type: RecipientNotConnectedException.type,

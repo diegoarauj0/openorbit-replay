@@ -27,7 +27,7 @@ export class MessageService {
     }
 
     try {
-      this.peerService.send(recipient, MESSAGE_CONSTANT.SEND_RECEIVE, {
+      this.peerService.send(recipient, MESSAGE_CONSTANT.RECEIVED, {
         requestId,
         from: sender.publicKey,
         content,
@@ -40,7 +40,7 @@ export class MessageService {
 
     this.logger.log(`Message delivered (requestId=${requestId}, peerId=${recipient.id})`);
 
-    this.peerService.send(sender, MESSAGE_CONSTANT.SEND_DELIVERED, {
+    this.peerService.send(sender, MESSAGE_CONSTANT.DELIVERED, {
       requestId,
       to,
     });

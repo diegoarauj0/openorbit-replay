@@ -265,7 +265,7 @@ describe("PeerService", () => {
     expect(senderClient.send).toHaveBeenCalledTimes(1);
     const [payload] = senderClient.send.mock.calls[0];
     expect(JSON.parse(payload as string)).toEqual({
-      event: PEER_CONSTANT.FIND_PEER_BY_PUBLIC_KEY_RESPONSE,
+      event: PEER_CONSTANT.LOOKUP_RESULT,
       data: {
         requestId: "req-1",
         publicKey: Buffer.from(publicKey).toString("hex"),
@@ -306,7 +306,7 @@ describe("PeerService", () => {
     const [payload] = senderClient.send.mock.calls[0];
     const parsed = JSON.parse(payload as string);
 
-    expect(parsed.event).toBe(PEER_CONSTANT.FIND_ALL_PEERS_RESPONSE);
+    expect(parsed.event).toBe(PEER_CONSTANT.LIST_RESULT);
     expect(parsed.data.requestId).toBe("req-2");
     expect(parsed.data.start).toBe(0);
     expect(parsed.data.limit).toBe(10);

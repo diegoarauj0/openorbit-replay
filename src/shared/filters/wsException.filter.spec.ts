@@ -45,7 +45,7 @@ describe("WsExceptionFilter", () => {
 
     expect(client.send).toHaveBeenCalledWith(
       JSON.stringify({
-        event: "exception",
+        event: "push.exception",
         data: {
           requestId: "req-1",
           type: InvalidPeerException.type,
@@ -64,7 +64,7 @@ describe("WsExceptionFilter", () => {
 
     expect(client.send).toHaveBeenCalledWith(
       JSON.stringify({
-        event: "exception",
+        event: "push.exception",
         data: {
           requestId: "req-1",
           type: "WS_EXCEPTION",
@@ -85,7 +85,7 @@ describe("WsExceptionFilter", () => {
     const parsed = JSON.parse(payload as string);
 
     expect(parsed).toEqual({
-      event: "exception",
+      event: "push.exception",
       data: {
         requestId: expect.any(String),
         type: "INTERNAL_ERROR",

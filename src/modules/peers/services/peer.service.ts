@@ -213,7 +213,7 @@ export class PeerService {
 
     const authenticatedPeer = this.findAuthenticatedPeerByPublicKey(publicKey);
 
-    this.send(peer, PEER_CONSTANT.FIND_PEER_BY_PUBLIC_KEY_RESPONSE, {
+    this.send(peer, PEER_CONSTANT.LOOKUP_RESULT, {
       requestId,
       publicKey,
       exist: authenticatedPeer !== null,
@@ -236,7 +236,7 @@ export class PeerService {
 
     const peers = this.findAllPeers(start, limit);
 
-    this.send(peer, PEER_CONSTANT.FIND_ALL_PEERS_RESPONSE, {
+    this.send(peer, PEER_CONSTANT.LIST_RESULT, {
       requestId,
       peers: peers.map(({ publicKey, id, connectedAt }) => ({ publicKey, id, connectedAt })),
       limit,

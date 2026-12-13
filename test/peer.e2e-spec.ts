@@ -84,7 +84,7 @@ describe("PeerGateway (e2e)", () => {
     await app.close();
   });
 
-  describe(PEER_CONSTANT.FIND_PEER_BY_PUBLIC_KEY, () => {
+  describe(PEER_CONSTANT.LOOKUP, () => {
     it("deve retornar exist true quando houver peer autenticado com a publicKey informada", async () => {
       await authenticateClient(client);
 
@@ -92,14 +92,13 @@ describe("PeerGateway (e2e)", () => {
 
       const requestId = crypto.randomUUID();
 
-      const response = await request<InterfaceFindPeerByPublicKeyResponse>(
-        client,
-        PEER_CONSTANT.FIND_PEER_BY_PUBLIC_KEY,
-        { publicKey, requestId },
-      );
+      const response = await request<InterfaceFindPeerByPublicKeyResponse>(client, PEER_CONSTANT.LOOKUP, {
+        publicKey,
+        requestId,
+      });
 
       expect(response).toMatchObject({
-        event: PEER_CONSTANT.FIND_PEER_BY_PUBLIC_KEY_RESPONSE,
+        event: PEER_CONSTANT.LOOKUP_RESULT,
         data: {
           requestId,
           publicKey,
@@ -115,14 +114,13 @@ describe("PeerGateway (e2e)", () => {
 
       const requestId = crypto.randomUUID();
 
-      const response = await request<InterfaceFindPeerByPublicKeyResponse>(
-        client,
-        PEER_CONSTANT.FIND_PEER_BY_PUBLIC_KEY,
-        { publicKey: fakePublicKeyInHex, requestId },
-      );
+      const response = await request<InterfaceFindPeerByPublicKeyResponse>(client, PEER_CONSTANT.LOOKUP, {
+        publicKey: fakePublicKeyInHex,
+        requestId,
+      });
 
       expect(response).toMatchObject({
-        event: PEER_CONSTANT.FIND_PEER_BY_PUBLIC_KEY_RESPONSE,
+        event: PEER_CONSTANT.LOOKUP_RESULT,
         data: {
           requestId,
           publicKey: fakePublicKeyInHex,
@@ -136,13 +134,13 @@ describe("PeerGateway (e2e)", () => {
     it("deve rejeitar a consulta quando o cliente não estiver autenticado", async () => {
       const requestId = crypto.randomUUID();
 
-      const err = await request(client, PEER_CONSTANT.FIND_PEER_BY_PUBLIC_KEY, {
+      const err = await request(client, PEER_CONSTANT.LOOKUP, {
         publicKey: fakePublicKeyInHex,
         requestId,
       });
 
       expect(err).toMatchObject({
-        event: "exception",
+        event: "push.exception",
         data: {
           requestId,
           ...forbiddenResponse,
@@ -155,13 +153,13 @@ describe("PeerGateway (e2e)", () => {
 
       const requestId = crypto.randomUUID();
 
-      const err = await request(client, PEER_CONSTANT.FIND_PEER_BY_PUBLIC_KEY, {
+      const err = await request(client, PEER_CONSTANT.LOOKUP, {
         publicKey: "not-hex",
         requestId,
       });
 
       expect(err).toMatchObject({
-        event: "exception",
+        event: "push.exception",
         data: {
           requestId,
           type: ValidationException.type,
@@ -175,13 +173,13 @@ describe("PeerGateway (e2e)", () => {
 
       const requestId = crypto.randomUUID();
 
-      const err = await request(client, PEER_CONSTANT.FIND_PEER_BY_PUBLIC_KEY, {
+      const err = await request(client, PEER_CONSTANT.LOOKUP, {
         publicKey: "",
         requestId,
       });
 
       expect(err).toMatchObject({
-        event: "exception",
+        event: "push.exception",
         data: {
           requestId,
           type: ValidationException.type,
@@ -191,19 +189,19 @@ describe("PeerGateway (e2e)", () => {
     });
   });
 
-  describe(PEER_CONSTANT.FIND_ALL_PEERS, () => {
+  describe(PEER_CONSTANT.LIST, () => {
     it("deve listar os peers conectados", async () => {
       const { publicKey } = await authenticateClient(client);
 
       const requestId = crypto.randomUUID();
 
-      const response = await request<InterfaceFindAllPeersResponse>(client, PEER_CONSTANT.FIND_ALL_PEERS, {
+      const response = await request<InterfaceFindAllPeersResponse>(client, PEER_CONSTANT.LIST, {
         start: 0,
         limit: 10,
         requestId,
       });
 
-      expect(response.event).toBe(PEER_CONSTANT.FIND_ALL_PEERS_RESPONSE);
+      expect(response.event).toBe(PEER_CONSTANT.LIST_RESULT);
       expect(response.data.requestId).toBe(requestId);
       expect(response.data.start).toBe(0);
       expect(response.data.limit).toBe(10);
@@ -226,7 +224,7 @@ describe("PeerGateway (e2e)", () => {
 
       const requestId = crypto.randomUUID();
 
-      const response = await request<InterfaceFindAllPeersResponse>(client, PEER_CONSTANT.FIND_ALL_PEERS, {
+      const response = await request<InterfaceFindAllPeersResponse>(client, PEER_CONSTANT.LIST, {
         start: 0,
         limit: 10,
         requestId,
@@ -241,19 +239,19 @@ describe("PeerGateway (e2e)", () => {
     it("deve paginar a listagem com start e limit", async () => {
       await authenticateClient(client);
 
-      const firstPage = await request<InterfaceFindAllPeersResponse>(client, PEER_CONSTANT.FIND_ALL_PEERS, {
+      const firstPage = await request<InterfaceFindAllPeersResponse>(client, PEER_CONSTANT.LIST, {
         start: 0,
         limit: 1,
         requestId: crypto.randomUUID(),
       });
 
-      const secondPage = await request<InterfaceFindAllPeersResponse>(client, PEER_CONSTANT.FIND_ALL_PEERS, {
+      const secondPage = await request<InterfaceFindAllPeersResponse>(client, PEER_CONSTANT.LIST, {
         start: 1,
         limit: 1,
         requestId: crypto.randomUUID(),
       });
 
-      const beyondLastPage = await request<InterfaceFindAllPeersResponse>(client, PEER_CONSTANT.FIND_ALL_PEERS, {
+      const beyondLastPage = await request<InterfaceFindAllPeersResponse>(client, PEER_CONSTANT.LIST, {
         start: 2,
         limit: 1,
         requestId: crypto.randomUUID(),
@@ -268,11 +266,7 @@ describe("PeerGateway (e2e)", () => {
     it("deve gerar requestId e usar start=0 e limit=10 quando forem omitidos", async () => {
       await authenticateClient(client);
 
-      const response = await requestWithoutRequestId<InterfaceFindAllPeersResponse>(
-        client,
-        PEER_CONSTANT.FIND_ALL_PEERS,
-        {},
-      );
+      const response = await requestWithoutRequestId<InterfaceFindAllPeersResponse>(client, PEER_CONSTANT.LIST, {});
 
       expect(response.data.requestId).toEqual(expect.any(String));
       expect(response.data.requestId.length).toBeGreaterThan(0);
@@ -284,14 +278,14 @@ describe("PeerGateway (e2e)", () => {
     it("deve rejeitar a listagem quando o cliente não estiver autenticado", async () => {
       const requestId = crypto.randomUUID();
 
-      const err = await request(client, PEER_CONSTANT.FIND_ALL_PEERS, {
+      const err = await request(client, PEER_CONSTANT.LIST, {
         start: 0,
         limit: 10,
         requestId,
       });
 
       expect(err).toMatchObject({
-        event: "exception",
+        event: "push.exception",
         data: {
           requestId,
           ...forbiddenResponse,
@@ -313,13 +307,13 @@ describe("PeerGateway (e2e)", () => {
       for (const payload of invalidPayloads) {
         const requestId = crypto.randomUUID();
 
-        const err = await request(client, PEER_CONSTANT.FIND_ALL_PEERS, {
+        const err = await request(client, PEER_CONSTANT.LIST, {
           ...payload,
           requestId,
         });
 
         expect(err).toMatchObject({
-          event: "exception",
+          event: "push.exception",
           data: {
             requestId,
             type: ValidationException.type,

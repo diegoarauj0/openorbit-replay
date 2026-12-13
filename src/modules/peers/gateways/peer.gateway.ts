@@ -25,7 +25,7 @@ export class PeerGateway implements ws.OnGatewayConnection, ws.OnGatewayDisconne
   }
 
   @Throttle({ default: { limit: 120, ttl: 60_000 } })
-  @ws.SubscribeMessage(PEER_CONSTANT.FIND_PEER_BY_PUBLIC_KEY)
+  @ws.SubscribeMessage(PEER_CONSTANT.LOOKUP)
   public findPeerByPublicKey(
     @ws.MessageBody() payload: FindPeerByPublicKeyDto,
     @ws.ConnectedSocket() client: WebSocket,
@@ -35,7 +35,7 @@ export class PeerGateway implements ws.OnGatewayConnection, ws.OnGatewayDisconne
   }
 
   @Throttle({ default: { limit: 120, ttl: 60_000 } })
-  @ws.SubscribeMessage(PEER_CONSTANT.FIND_ALL_PEERS)
+  @ws.SubscribeMessage(PEER_CONSTANT.LIST)
   public findAllPeers(@ws.MessageBody() payload: FindAllPeersDto, @ws.ConnectedSocket() client: WebSocket): void {
     this.logger.debug(`Listing peers (requestId=${payload.requestId}, start=${payload.start}, limit=${payload.limit})`);
     this.peerService.sendAllPeers(payload.start, payload.limit, payload.requestId, client);

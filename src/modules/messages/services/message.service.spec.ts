@@ -90,13 +90,13 @@ describe("MessageService", () => {
 
     messageService.send({ to, content, requestId }, websocketMock);
 
-    expect(peerServiceMock.send).toHaveBeenNthCalledWith(1, recipient, MESSAGE_CONSTANT.SEND_RECEIVE, {
+    expect(peerServiceMock.send).toHaveBeenNthCalledWith(1, recipient, MESSAGE_CONSTANT.RECEIVED, {
       requestId,
       from: sender.publicKey,
       content,
     });
 
-    expect(peerServiceMock.send).toHaveBeenNthCalledWith(2, sender, MESSAGE_CONSTANT.SEND_DELIVERED, {
+    expect(peerServiceMock.send).toHaveBeenNthCalledWith(2, sender, MESSAGE_CONSTANT.DELIVERED, {
       requestId,
       to,
     });
@@ -123,7 +123,7 @@ describe("MessageService", () => {
     );
 
     expect(peerServiceMock.send).toHaveBeenCalledTimes(1);
-    expect(peerServiceMock.send).toHaveBeenCalledWith(recipient, MESSAGE_CONSTANT.SEND_RECEIVE, {
+    expect(peerServiceMock.send).toHaveBeenCalledWith(recipient, MESSAGE_CONSTANT.RECEIVED, {
       requestId,
       from: sender.publicKey,
       content,

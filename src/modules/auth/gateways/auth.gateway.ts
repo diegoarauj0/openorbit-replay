@@ -15,7 +15,7 @@ export class AuthGateway {
 
   @isOptionalAuth()
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
-  @SubscribeMessage(AUTH_CONSTANT.AUTHENTICATE)
+  @SubscribeMessage(AUTH_CONSTANT.START)
   public async authenticate(
     @MessageBody() payload: AuthenticateDto,
     @ConnectedSocket() client: WebSocket,

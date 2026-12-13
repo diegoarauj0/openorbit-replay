@@ -11,12 +11,12 @@ export async function authenticateClient(client: WebSocket, requestId = crypto.r
   const challengeResponse = await request<{
     data: { requestId: string; data: string; enc: string };
     event: string;
-  }>(client, AUTH_CONSTANT.AUTHENTICATE, {
+  }>(client, AUTH_CONSTANT.START, {
     publicKey: publicKeyHex,
     requestId,
   });
 
-  expect(challengeResponse.event).toBe(AUTH_CONSTANT.AUTHENTICATE_CHALLENGE);
+  expect(challengeResponse.event).toBe(AUTH_CONSTANT.CHALLENGE);
   expect(challengeResponse.data.requestId).toBe(requestId);
 
   const recipientContext = await suite.createRecipientContext({
@@ -34,7 +34,7 @@ export async function authenticateClient(client: WebSocket, requestId = crypto.r
     requestId,
   });
 
-  expect(verifyResponse.event).toBe(AUTH_CONSTANT.VERIFY_CONFIRMATION);
+  expect(verifyResponse.event).toBe(AUTH_CONSTANT.VERIFY_RESULT);
   expect(verifyResponse.data.accepted).toBe(true);
 
   return {
@@ -51,12 +51,12 @@ export async function authenticateChallenge(client: WebSocket, requestId = crypt
   const challengeResponse = await request<{
     data: { requestId: string; data: string; enc: string };
     event: string;
-  }>(client, AUTH_CONSTANT.AUTHENTICATE, {
+  }>(client, AUTH_CONSTANT.START, {
     publicKey: publicKeyHex,
     requestId,
   });
 
-  expect(challengeResponse.event).toBe(AUTH_CONSTANT.AUTHENTICATE_CHALLENGE);
+  expect(challengeResponse.event).toBe(AUTH_CONSTANT.CHALLENGE);
   expect(challengeResponse.data.requestId).toBe(requestId);
 
   return {

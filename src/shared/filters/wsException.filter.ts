@@ -36,7 +36,7 @@ export class WsExceptionFilter implements InterfaceWsExceptionFilter<unknown> {
     const payload = this.toPayload(exception, requestId);
 
     try {
-      client.send(JSON.stringify({ event: "exception", data: payload }));
+      client.send(JSON.stringify({ event: "push.exception", data: payload }));
     } catch (error) {
       this.logger.error("Failed to send WebSocket exception response", formatErrorForLog(error));
     }

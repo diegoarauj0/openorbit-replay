@@ -164,7 +164,7 @@ describe("AuthService", () => {
       expect(peer.status).toBe(PeerStatusEnum.AUTHENTICATING);
       expect(peerServiceMock.save).toHaveBeenCalledWith(peer);
 
-      expect(peerServiceMock.send).toHaveBeenCalledWith(peer, AUTH_CONSTANT.AUTHENTICATE_CHALLENGE, {
+      expect(peerServiceMock.send).toHaveBeenCalledWith(peer, AUTH_CONSTANT.CHALLENGE, {
         requestId,
         data: encrypted,
         enc,
@@ -214,7 +214,7 @@ describe("AuthService", () => {
 
       expect(peer.status).toBe(PeerStatusEnum.AUTHENTICATING);
 
-      expect(peerServiceMock.send).toHaveBeenLastCalledWith(peer, AUTH_CONSTANT.VERIFY_CONFIRMATION, {
+      expect(peerServiceMock.send).toHaveBeenLastCalledWith(peer, AUTH_CONSTANT.VERIFY_RESULT, {
         accepted: false,
         requestId,
       });
@@ -236,7 +236,7 @@ describe("AuthService", () => {
 
       expect(peerServiceMock.save).toHaveBeenCalledTimes(2);
 
-      expect(peerServiceMock.send).toHaveBeenLastCalledWith(peer, AUTH_CONSTANT.VERIFY_CONFIRMATION, {
+      expect(peerServiceMock.send).toHaveBeenLastCalledWith(peer, AUTH_CONSTANT.VERIFY_RESULT, {
         accepted: false,
         requestId,
       });
@@ -253,7 +253,7 @@ describe("AuthService", () => {
 
       expect(peerServiceMock.save).toHaveBeenCalledTimes(2);
 
-      expect(peerServiceMock.send).toHaveBeenLastCalledWith(peer, AUTH_CONSTANT.VERIFY_CONFIRMATION, {
+      expect(peerServiceMock.send).toHaveBeenLastCalledWith(peer, AUTH_CONSTANT.VERIFY_RESULT, {
         accepted: true,
         requestId,
       });
@@ -270,7 +270,7 @@ describe("AuthService", () => {
 
       expect(peer.status).toBe(PeerStatusEnum.AUTHENTICATING);
 
-      expect(peerServiceMock.send).toHaveBeenLastCalledWith(peer, AUTH_CONSTANT.VERIFY_CONFIRMATION, {
+      expect(peerServiceMock.send).toHaveBeenLastCalledWith(peer, AUTH_CONSTANT.VERIFY_RESULT, {
         accepted: false,
         requestId,
       });
@@ -347,7 +347,7 @@ describe("AuthService", () => {
 
       expect(peer.status).toBe(PeerStatusEnum.AUTHENTICATING);
 
-      expect(peerServiceMock.send).toHaveBeenLastCalledWith(peer, AUTH_CONSTANT.VERIFY_CONFIRMATION, {
+      expect(peerServiceMock.send).toHaveBeenLastCalledWith(peer, AUTH_CONSTANT.VERIFY_RESULT, {
         accepted: false,
         requestId: "request-456",
       });
@@ -364,7 +364,7 @@ describe("AuthService", () => {
 
       await authService.verify(challenge, requestId, websocketMock);
 
-      expect(peerServiceMock.send).toHaveBeenLastCalledWith(peer, AUTH_CONSTANT.VERIFY_CONFIRMATION, {
+      expect(peerServiceMock.send).toHaveBeenLastCalledWith(peer, AUTH_CONSTANT.VERIFY_RESULT, {
         accepted: false,
         requestId,
       });

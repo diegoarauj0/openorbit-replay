@@ -185,20 +185,20 @@ Os eventos de autenticação são públicos. Os demais eventos exigem que o peer
 
 | Evento | Direção | Descrição |
 | --- | --- | --- |
-| `reply.auth.authenticate` | Cliente → Servidor | Inicia a autenticação apresentando a chave pública. |
+| `reply.auth.start` | Cliente → Servidor | Inicia a autenticação apresentando a chave pública. |
 | `reply.auth.verify` | Cliente → Servidor | Envia a resposta ao desafio criptográfico. |
 | `reply.auth.logout` | Cliente → Servidor | Encerra a autenticação do peer. |
 
-As respostas utilizam os eventos `push.auth.authenticate` e `push.auth.verify`.
+As respostas utilizam os eventos `push.auth.challenge` e `push.auth.verify`.
 
 #### Descoberta de peers
 
 | Evento | Direção | Descrição |
 | --- | --- | --- |
-| `reply.peer.find_peer_by_public_key` | Cliente → Servidor | Consulta se existe um peer autenticado com determinada chave pública. |
-| `reply.peer.find_all_peers` | Cliente → Servidor | Lista os peers conectados com suporte a paginação. |
+| `reply.peer.lookup` | Cliente → Servidor | Consulta se existe um peer autenticado com determinada chave pública. |
+| `reply.peer.list` | Cliente → Servidor | Lista os peers conectados com suporte a paginação. |
 
-As respostas utilizam os respectivos eventos `push.peer.find_peer_by_public_key` e `push.peer.find_all_peers`.
+As respostas utilizam os respectivos eventos `push.peer.lookup` e `push.peer.list`.
 
 Esses eventos exigem autenticação prévia do peer.
 
@@ -207,8 +207,8 @@ Esses eventos exigem autenticação prévia do peer.
 | Evento | Direção | Descrição |
 | --- | --- | --- |
 | `reply.message.send` | Cliente → Servidor | Envia uma mensagem para outro peer autenticado. |
-| `push.message.send.receive` | Servidor → Cliente | Entrega uma mensagem recebida. |
-| `push.message.send.delivered` | Servidor → Cliente | Confirma que o servidor encaminhou a mensagem ao destinatário. |
+| `push.message.received` | Servidor → Cliente | Entrega uma mensagem recebida. |
+| `push.message.delivered` | Servidor → Cliente | Confirma que o servidor encaminhou a mensagem ao destinatário. |
 
 Esses eventos exigem autenticação prévia do peer.
 
@@ -235,15 +235,15 @@ O servidor verifica se o remetente está autenticado, localiza o destinatário e
 
 O campo `content` é representado em hexadecimal e tratado como bytes opacos.
 
-**Importante:** a confirmação `push.message.send.delivered` indica que o servidor conseguiu executar o envio ao socket do destinatário. Ela não garante que o cliente recebeu ou processou a mensagem.
+**Importante:** a confirmação `push.message.delivered` indica que o servidor conseguiu executar o envio ao socket do destinatário. Ela não garante que o cliente recebeu ou processou a mensagem.
 
 ### Tratamento de erros
 
-Erros são comunicados por meio do evento `exception`, seguindo uma estrutura padronizada:
+Erros são comunicados por meio do evento `push.exception`, seguindo uma estrutura padronizada:
 
 ```json
 {
-  "event": "exception",
+  "event": "push.exception",
   "data": {
     "requestId": "request-uuid",
     "type": "VALIDATION_ERROR",

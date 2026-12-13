@@ -1,7 +1,7 @@
 export const AUTH_CONSTANT = {
-  AUTHENTICATE_CHALLENGE: "push.auth.authenticate",
-  AUTHENTICATE: "reply.auth.authenticate",
-  VERIFY_CONFIRMATION: "push.auth.verify",
+  START: "reply.auth.start",
+  CHALLENGE: "push.auth.challenge",
   VERIFY: "reply.auth.verify",
+  VERIFY_RESULT: "push.auth.verify",
   LOGOUT: "reply.auth.logout",
 };

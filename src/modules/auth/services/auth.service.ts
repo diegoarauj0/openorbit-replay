@@ -36,7 +36,7 @@ export class AuthService {
 
     if (!challenge || !challenge.equals(decrypted)) {
       this.logger.warn(`Challenge verification failed (peerId=${peer.id}, requestId=${requestId})`);
-      return this.peerService.send(peer, AUTH_CONSTANT.VERIFY_CONFIRMATION, { accepted: false, requestId });
+      return this.peerService.send(peer, AUTH_CONSTANT.VERIFY_RESULT, { accepted: false, requestId });
     }
 
     const owner = this.peerService.findAuthenticatedPeerByPublicKey(peer.publicKey!);
@@ -53,7 +53,7 @@ export class AuthService {
         `Public key already in use: authentication rejected (peerId=${peer.id}, requestId=${requestId})`,
       );
 
-      return this.peerService.send(peer, AUTH_CONSTANT.VERIFY_CONFIRMATION, { accepted: false, requestId });
+      return this.peerService.send(peer, AUTH_CONSTANT.VERIFY_RESULT, { accepted: false, requestId });
     }
 
     peer.status = PeerStatusEnum.AUTHENTICATED;
@@ -61,7 +61,7 @@ export class AuthService {
     this.peerService.save(peer);
 
     this.logger.log(`Peer authenticated (peerId=${peer.id}, requestId=${requestId})`);
-    this.peerService.send(peer, AUTH_CONSTANT.VERIFY_CONFIRMATION, { accepted: true, requestId });
+    this.peerService.send(peer, AUTH_CONSTANT.VERIFY_RESULT, { accepted: true, requestId });
   }
 
   public async authenticate(publicKey: Uint8Array, requestId: string, client: WebSocket): Promise<void> {
@@ -100,7 +100,7 @@ export class AuthService {
 
     this.logger.log(`Authentication challenge sent (peerId=${peer.id}, requestId=${requestId})`);
 
-    this.peerService.send(peer, AUTH_CONSTANT.AUTHENTICATE_CHALLENGE, {
+    this.peerService.send(peer, AUTH_CONSTANT.CHALLENGE, {
       requestId,
       data: encrypted,
       enc: sender.enc,

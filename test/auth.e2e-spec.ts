@@ -59,7 +59,7 @@ describe("AuthGateway (e2e)", () => {
     await app.close();
   });
 
-  describe(AUTH_CONSTANT.AUTHENTICATE, () => {
+  describe(AUTH_CONSTANT.START, () => {
     it("deve autenticar com sucesso", async () => {
       await authenticateClient(client);
     });
@@ -70,10 +70,10 @@ describe("AuthGateway (e2e)", () => {
 
       peerService.removePeerByClient(peer.socket);
 
-      const err = await request(client, AUTH_CONSTANT.AUTHENTICATE, { publicKey: fakePublicKeyInHex, requestId });
+      const err = await request(client, AUTH_CONSTANT.START, { publicKey: fakePublicKeyInHex, requestId });
 
       expect(err).toMatchObject({
-        event: "exception",
+        event: "push.exception",
         data: {
           requestId: requestId,
           type: InvalidPeerException.type,
@@ -88,10 +88,10 @@ describe("AuthGateway (e2e)", () => {
 
       const requestId = crypto.randomUUID();
 
-      const err = await request(client, AUTH_CONSTANT.AUTHENTICATE, { publicKey: fakePublicKeyInHex, requestId });
+      const err = await request(client, AUTH_CONSTANT.START, { publicKey: fakePublicKeyInHex, requestId });
 
       expect(err).toMatchObject({
-        event: "exception",
+        event: "push.exception",
         data: {
           requestId: requestId,
           type: AlreadyAuthenticatedException.type,
@@ -106,10 +106,10 @@ describe("AuthGateway (e2e)", () => {
 
       const requestId = crypto.randomUUID();
 
-      const err = await request(client, AUTH_CONSTANT.AUTHENTICATE, { publicKey: publicKey, requestId });
+      const err = await request(client, AUTH_CONSTANT.START, { publicKey: publicKey, requestId });
 
       expect(err).toMatchObject({
-        event: "exception",
+        event: "push.exception",
         data: {
           requestId: requestId,
           type: PublicKeyInUseException.type,
@@ -143,7 +143,7 @@ describe("AuthGateway (e2e)", () => {
       });
 
       expect(err).toMatchObject({
-        event: "exception",
+        event: "push.exception",
         data: {
           message: InvalidPeerException.message,
           type: InvalidPeerException.type,
@@ -161,7 +161,7 @@ describe("AuthGateway (e2e)", () => {
       });
 
       expect(err).toMatchObject({
-        event: "exception",
+        event: "push.exception",
         data: {
           type: InvalidPeerStatusException.type,
           message: InvalidPeerStatusException.message,
@@ -184,7 +184,7 @@ describe("AuthGateway (e2e)", () => {
       });
 
       expect(response).toMatchObject({
-        event: AUTH_CONSTANT.VERIFY_CONFIRMATION,
+        event: AUTH_CONSTANT.VERIFY_RESULT,
         data: {
           requestId,
           accepted: false,
@@ -201,7 +201,7 @@ describe("AuthGateway (e2e)", () => {
       });
 
       expect(response).toMatchObject({
-        event: AUTH_CONSTANT.VERIFY_CONFIRMATION,
+        event: AUTH_CONSTANT.VERIFY_RESULT,
         data: {
           requestId,
           accepted: false,
