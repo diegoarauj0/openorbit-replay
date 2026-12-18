@@ -23,7 +23,10 @@ const envSchema = z.object({
   ),
   CORS_ORIGINS: z.preprocess(emptyToUndefined, z.string().trim().default("*")),
   SERVER_NAME: z.preprocess(emptyToUndefined, z.string().trim().min(1).optional()),
-  SERVER_VERSION: z.preprocess(emptyToUndefined, z.string().trim().min(1).optional()),
+  SERVER_VERSION: z.preprocess(
+    emptyToUndefined,
+    z.string().trim().min(1).default("0.1.0-beta.0"),
+  ),
   SERVER_LOCATION: z.preprocess(
     emptyToUndefined,
     z.string().trim().min(1).optional(),

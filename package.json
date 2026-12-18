@@ -1,6 +1,6 @@
 {
   "name": "openorbit-reply",
-  "version": "1.0.0",
+  "version": "0.1.0-beta.0",
   "description": "Replicator server, used to replicate events between peers.",
   "author": "Diego Araujo",
   "private": true,
