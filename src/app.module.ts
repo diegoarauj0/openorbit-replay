@@ -5,6 +5,7 @@ import { ThrottlerModule } from "@nestjs/throttler";
 import { AuthModule } from "./modules/auth/auth.module.js";
 import { PeersModule } from "./modules/peers/peers.module.js";
 import { MessagesModule } from "./modules/messages/messages.module.js";
+import { ServerModule } from "./modules/server/server.module.js";
 import { env } from "./config/env.js";
 import { WsThrottlerGuard } from "./shared/guards/wsThrottler.guard.js";
 
@@ -28,6 +29,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     PeersModule,
     MessagesModule,
     AuthModule,
+    ServerModule,
   ],
   providers: [
     {
